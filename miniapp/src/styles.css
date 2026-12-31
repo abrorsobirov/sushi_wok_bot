@@ -1,11 +1,12 @@
 :root {
   --ink: #0a0203;
-  --accent: #ff4236;
+  --accent: #e3b866;
+  --red: #ff4236;
   --fill: #d50706;
   --surface: #1c0708;
   --serif: 'Source Serif 4 Variable', Georgia, serif;
   --muted: #bba6a4;
-  --line: #5c1a1b;
+  --line: #e3b86640;
   color-scheme: dark;
   font: 16px/1.4 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #fff;
@@ -26,15 +27,13 @@ main { padding: 16px 16px calc(120px + env(safe-area-inset-bottom)); }
 main:has(.home) { padding-bottom: 0; }
 .muted { color: var(--muted); }
 .empty { color: var(--muted); padding: 24px 0; }
-.error { color: var(--accent); margin: 12px 0; }
+.error { color: var(--red); margin: 12px 0; }
 .section { font-size: 22px; margin: 24px 0 12px; }
 .center { min-height: 70vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
 
 .button, .chips button, .add, .close, .stepper {
-  background: #08080b8a; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid #ff423680; }
-.button, .chips .on, .add { background: #d5070659; border-color: #ff6a60b3; }
-/* Darker tint, because this one sits on bright photos. */
-.add { background: #6b0203a6; }
+  background: #08080b8a; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid #e3b86680; }
+.button, .chips .on, .add { background: #e3b86647; border-color: #e3b866cc; }
 .button { color: #fff; font-weight: 600; padding: 14px 22px; border-radius: 10px; }
 .button:active { opacity: 0.85; }
 .button:disabled { opacity: 0.45; cursor: default; }
@@ -45,7 +44,6 @@ main:has(.home) { padding-bottom: 0; }
 .wide { width: 100%; }
 .link { font-weight: 600; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
 .story .price s { color: #bba6a4; }
-.story .price .sale { color: #ff8a7d; }
 .close { color: #fff; position: absolute; top: 14px; right: 14px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; }
 .spinner { width: 28px; height: 28px; margin: 24px auto; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 
@@ -185,7 +183,7 @@ footer nav button { padding: 6px 0; }
 .tabs button { flex: 1; min-width: 0; padding: 7px 2px 6px; border: 1px solid transparent; border-radius: 15px; font-size: 11.5px; color: #f0e4e3; transition: background 0.2s, color 0.2s; }
 .tabs .icon { display: block; position: relative; width: 24px; height: 24px; margin: 0 auto 2px; }
 .tabs .svg-icon { width: 24px; height: 24px; }
-.tabs .active { color: #fff; font-weight: 600; background: #3a0d0ed9; border-color: #ffffff2e; }
+.tabs .active { color: #fff; font-weight: 600; background: #e3b86638; border-color: #ffffff2e; }
 .tabs .active .svg-icon { color: var(--accent); }
 .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--fill); color: #fff; font-size: 11px; line-height: 18px; }
 

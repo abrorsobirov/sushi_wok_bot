@@ -45,3 +45,9 @@ label input, textarea { display: block; width: 100%; margin-top: 4px; padding: 1
 .row { display: flex; gap: 12px; }
 .row label { flex: 1; }
 .end { justify-content: flex-end; }
+.logout { margin-left: auto; }
+.login { width: min(340px, calc(100vw - 32px)); margin: 14vh auto 0; text-align: center; }
+.login img { width: 96px; height: 94px; }
+.login h1 { margin: 16px 0 20px; }
+.login label { text-align: left; }
+.login .primary { width: 100%; padding: 11px; }

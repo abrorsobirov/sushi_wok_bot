@@ -57,6 +57,6 @@ export async function createOrder(req, res) {
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, phone });
   const order = await Order.create({ userId: user.id, items, total, location });
-  confirmOrder(req.telegramUser.id);
+  await confirmOrder(req.telegramUser.id);
   res.status(201).json(order);
 }

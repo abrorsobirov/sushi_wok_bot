@@ -1,4 +1,7 @@
-import { BadRequest } from '../middlewares/auth.middleware.js';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  BadRequest, createSession, isAdminPassword, setSession,
+} from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 
@@ -35,6 +38,20 @@ export function parseProduct(body) {
     throw new BadRequest('Rasm manzili https:// bilan boshlanishi kerak.');
   }
   return product;
+}
+
+export async function login(req, res) {
+  if (!isAdminPassword(req.body?.password)) {
+    await sleep(1000); // Slows down password guessing.
+    return res.status(401).json({ error: "Parol noto'g'ri." });
+  }
+  setSession(res, createSession());
+  res.status(204).end();
+}
+
+export function logout(req, res) {
+  setSession(res, '');
+  res.status(204).end();
 }
 
 export async function listOrders(req, res) {

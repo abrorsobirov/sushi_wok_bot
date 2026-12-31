@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
-import { parseProduct } from '../src/controllers/adminController.js';
-import { readInitData } from '../src/middlewares/auth.middleware.js';
+
+process.env.ADMIN_PASSWORD = 'test-password';
+const { parseProduct } = await import('../src/controllers/adminController.js');
+const { createSession, isAdminPassword, isSession, readInitData } = await import(
+  '../src/middlewares/auth.middleware.js'
+);
 
 const TOKEN = '1:test';
 
@@ -32,4 +36,15 @@ test('product needs a safe image address and whole prices', () => {
   assert.throws(() => parseProduct({ ...good, imageUrl: 'javascript:1' }));
   assert.throws(() => parseProduct({ ...good, newPrice: 1.5 }));
   assert.throws(() => parseProduct({ ...good, name: ' ' }));
+});
+
+test('admin session is accepted until it expires or is changed', () => {
+  assert.equal(isAdminPassword('test-password'), true);
+  assert.equal(isAdminPassword('wrong'), false);
+  assert.equal(isAdminPassword(undefined), false);
+  const session = createSession(1000);
+  assert.equal(isSession(session, 2000), true);
+  assert.equal(isSession(session, 1000 + 31 * 86400), false);
+  assert.equal(isSession(session.replace(/^\d+/, '9999999999'), 2000), false);
+  assert.equal(isSession('', 2000), false);
 });

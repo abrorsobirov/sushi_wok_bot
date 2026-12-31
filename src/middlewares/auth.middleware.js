@@ -32,10 +32,44 @@ export function telegramAuth(req, res, next) {
   next();
 }
 
-/** The admin panel has no password, so it only answers this computer's own address. */
-export function localOnly(req, res, next) {
-  if (['localhost', '127.0.0.1'].includes(req.hostname)) return next();
-  res.status(403).json({ error: 'Admin panel faqat shu kompyuterda ochiladi.' });
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+
+const digest = (key, text) => createHmac('sha256', key).update(text).digest();
+
+// Changing the password or the bot token signs everyone out.
+const signSession = (expires) =>
+  digest(`${config.adminPassword}:${config.botToken}`, `admin:${expires}`).toString('hex');
+
+export function isAdminPassword(password) {
+  if (!config.adminPassword || typeof password !== 'string') return false;
+  return timingSafeEqual(digest('login', password), digest('login', config.adminPassword));
+}
+
+export function createSession(now = Date.now() / 1000) {
+  const expires = Math.floor(now) + SESSION_SECONDS;
+  return `${expires}.${signSession(expires)}`;
+}
+
+export function isSession(value, now = Date.now() / 1000) {
+  const [expires, signature] = String(value ?? '').split('.');
+  if (!config.adminPassword || !signature || !(Number(expires) > now)) return false;
+  return timingSafeEqual(digest('session', signature), digest('session', signSession(expires)));
+}
+
+export function setSession(res, value) {
+  res.cookie('admin', value, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: Boolean(process.env.VERCEL),
+    path: '/api/admin',
+    maxAge: value ? SESSION_SECONDS * 1000 : 0,
+  });
+}
+
+export function adminAuth(req, res, next) {
+  const cookie = req.get('Cookie')?.match(/(?:^|;\s*)admin=([^;]+)/)?.[1];
+  if (isSession(cookie)) return next();
+  res.status(401).json({ error: 'Parolni kiriting.' });
 }
 
 export class BadRequest extends Error {

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "dist",
+  "regions": ["cle1"],
+  "functions": {
+    "api/index.js": { "includeFiles": "node_modules/.prisma/client/**" }
+  },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+}

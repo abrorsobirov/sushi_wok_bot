@@ -56,7 +56,7 @@ export default function Home({ data, cart, onOpen, onAdd, onTab }) {
             <DishCard key={p.id} product={p} qty={cart[p.id]} onOpen={onOpen} onAdd={onAdd} />
           ))}
         </div>
-        <button className="button black" onClick={openMenu}>To'liq menyu <Icon name="arrow" /></button>
+        <button className="button" onClick={openMenu}>To'liq menyu <Icon name="arrow" /></button>
       </section>
 
       <img className="about-photo" src="/images/about.jpg" alt="" loading="lazy" />

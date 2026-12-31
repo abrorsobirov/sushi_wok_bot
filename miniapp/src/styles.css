@@ -30,19 +30,23 @@ main:has(.home) { padding-bottom: 0; }
 .section { font-size: 22px; margin: 24px 0 12px; }
 .center { min-height: 70vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
 
-.button { background: var(--fill); color: #fff; font-weight: 600; padding: 14px 22px; border-radius: 10px; }
+.button, .chips button, .add, .close, .stepper {
+  background: #08080b8a; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid #ff423680; }
+.button, .chips .on, .add { background: #d5070659; border-color: #ff6a60b3; }
+/* Darker tint, because this one sits on bright photos. */
+.add { background: #6b0203a6; }
+.button { color: #fff; font-weight: 600; padding: 14px 22px; border-radius: 10px; }
 .button:active { opacity: 0.85; }
 .button:disabled { opacity: 0.45; cursor: default; }
 .button:has(.svg-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .button.small { padding: 10px 14px; font-size: 14px; }
-.button.outline { background: none; color: #fff; box-shadow: inset 0 0 0 1px #ffffff80; }
-.button.black { background: var(--fill); color: #fff; }
-.button.light { background: #3a0d0e; color: #fff; }
+.button.outline { background: #08080b66; border-color: #ffffff80; }
+.button.light { background: #08080b66; }
 .wide { width: 100%; }
 .link { font-weight: 600; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
 .story .price s { color: #bba6a4; }
 .story .price .sale { color: #ff8a7d; }
-.close { color: var(--ink); position: absolute; top: 14px; right: 14px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; background: #ffffffd9; }
+.close { color: #fff; position: absolute; top: 14px; right: 14px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; }
 .spinner { width: 28px; height: 28px; margin: 24px auto; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 
 .onboarding { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--ink); color: #fff; padding: 0 24px calc(24px + env(safe-area-inset-bottom)); }
@@ -119,8 +123,7 @@ footer nav button { padding: 6px 0; }
 .bars .now::after { animation: fill 5s linear forwards; }
 
 .chips { gap: 8px; margin-top: 14px; margin-bottom: 16px; }
-.chips button { flex: none; padding: 9px 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); font-weight: 500; }
-.chips .on { background: var(--fill); border-color: var(--fill); color: #fff; }
+.chips button { flex: none; padding: 9px 16px; border-radius: 20px; font-weight: 500; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .card-open { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; text-align: center; padding-bottom: 14px; }
@@ -131,7 +134,7 @@ footer nav button { padding: 6px 0; }
 .price { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
 .price s { color: var(--muted); font-size: 13px; }
 .price .sale { color: var(--accent); }
-.add { position: absolute; right: 8px; top: 8px; min-width: 40px; height: 40px; border-radius: 20px; background: var(--fill); color: #fff; font-weight: 700; font-size: 14px; }
+.add { position: absolute; right: 8px; top: 8px; min-width: 40px; height: 40px; border-radius: 20px; color: #fff; font-weight: 700; font-size: 14px; }
 .add .svg-icon { display: block; margin: auto; stroke-width: 2.4; }
 
 /* Menu page cards, with dish text laid over the photo. */
@@ -164,7 +167,7 @@ footer nav button { padding: 6px 0; }
 .line img { width: 64px; height: 64px; border-radius: 14px; }
 .line h2 { font: inherit; font-weight: 600; }
 .line > div:nth-child(2) { flex: 1; min-width: 0; }
-.stepper { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.stepper { display: flex; align-items: center; border-radius: 12px; }
 .stepper button { width: 40px; height: 40px; font-size: 20px; }
 .stepper b { min-width: 20px; text-align: center; }
 .upsell { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }

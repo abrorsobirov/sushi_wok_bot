@@ -67,7 +67,7 @@ main:has(.home) { padding-bottom: 0; }
 .brand { display: flex; align-items: center; gap: 18px; }
 /* A blurred colour wheel turns behind the logo, so the glow keeps changing colour. */
 .logo { position: relative; isolation: isolate; margin: 4px; }
-.logo::before { content: ''; position: absolute; z-index: -1; inset: -5px; border-radius: 50%; background: conic-gradient(#ff3b2f, #ffb02e, #ff4fa3, #7a5cff, #2f8bff, #22d3b6, #ff3b2f); filter: blur(9px); animation: spin 5s linear infinite; }
+.logo::before { content: ''; position: absolute; z-index: -1; inset: -1px; border-radius: 50%; background: conic-gradient(#ff3b2f, #ffb02e, #ff4fa3, #7a5cff, #2f8bff, #22d3b6, #ff3b2f); filter: blur(5px); animation: spin 5s linear infinite; }
 .brand img { width: 74px; height: 72px; }
 .brand span { font-size: 11px; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: #b5b1a8; }
 .hero { padding: 230px 16px 24px; background: linear-gradient(#0d0d0f, #0d0d0f00 14%, #0d0d0f00 34%, #0d0d0f 58%), url('/images/hero.jpg') right top / auto 330px no-repeat; }

@@ -130,6 +130,28 @@ footer nav button { padding: 6px 0; }
 .price s { color: var(--muted); font-size: 13px; }
 .price .sale { color: var(--red); }
 .add { position: absolute; right: 8px; top: 8px; min-width: 40px; height: 40px; border-radius: 20px; background: #fff; box-shadow: 0 2px 8px #0000001f; font-weight: 700; font-size: 14px; }
+.add .svg-icon { display: block; margin: auto; stroke-width: 2.4; }
+
+/* The menu page is dark, with dish text laid over the photo. */
+:root:has(.catalog) { background: var(--ink); }
+.catalog { color: #fff; }
+.catalog h1 { font-size: 34px; }
+.catalog .empty { color: #b5b1a8; }
+.catalog :focus-visible { outline-color: #fff; }
+.catalog .chips button { background: #1a1a1e; border-color: #ffffff1f; color: #d4d1ca; }
+.catalog .chips .on { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.catalog .card { background: var(--ink); border-color: #e3b86640; border-radius: 18px; }
+.catalog .card-open { position: relative; isolation: isolate; height: auto; min-height: 220px; justify-content: flex-end; padding: 80px 12px 12px; text-align: left; }
+.catalog .card img { position: absolute; z-index: -2; inset: 0 0 auto; aspect-ratio: 1; }
+.catalog .card-open::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#0d0d0f00 35%, #0d0d0fd9 58%, #0d0d0f calc(100% - 78px)); }
+.catalog .card h3 { margin: 0; font: 600 18px/1.2 var(--serif); }
+.catalog .desc { margin: 3px 0 6px; font-size: 12px; color: #d4d1ca; -webkit-line-clamp: 2; }
+.catalog .card .price { flex-direction: column; justify-content: flex-end; min-height: 40px; margin: 0 44px 0 0; white-space: nowrap; }
+@media (max-width: 359px) { .catalog .card .price { margin-right: 36px; font-size: 13px; } }
+.catalog .price s { color: #b5b1a8; font-size: 12px; line-height: 1.2; }
+.catalog .price .sale, .catalog .price strong { color: var(--gold); }
+.catalog .add { top: auto; right: 10px; bottom: 10px; background: var(--gold); color: var(--ink); box-shadow: none; }
+@media (max-width: 359px) { .catalog .add { min-width: 34px; height: 34px; } }
 
 .overlay { position: fixed; inset: 0; z-index: 10; background: #0000006b; display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s; }
 .sheet { position: relative; width: 100%; max-width: 520px; max-height: 92vh; display: flex; flex-direction: column; background: #fff; border-radius: 20px 20px 0 0; overflow: hidden; animation: rise 0.28s ease-out; }

@@ -7,7 +7,7 @@ export default function Catalog({ products, cart, onOpen, onAdd }) {
   const shown = category ? products.filter((p) => p.category === category) : products;
 
   return (
-    <>
+    <div className="catalog">
       <h1>Katalog</h1>
       <div className="chips">
         {[null, ...categories].map((name) => (
@@ -27,6 +27,6 @@ export default function Catalog({ products, cart, onOpen, onAdd }) {
           <DishCard key={p.id} product={p} qty={cart[p.id]} onOpen={onOpen} onAdd={onAdd} />
         ))}
       </div>
-    </>
+    </div>
   );
 }

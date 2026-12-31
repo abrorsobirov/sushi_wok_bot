@@ -8,6 +8,7 @@ const PATHS = {
   tap: 'M7 3h10v18H7zM11 18h2M10 8h4M10 11h4',
   bag: 'M5 8h14l-1 13H6zM9 10V7a3 3 0 0 1 6 0v3',
   arrow: 'M4 12h15M14 7l5 5-5 5',
+  plus: 'M12 5v14M5 12h14',
 };
 
 export default function Icon({ name }) {

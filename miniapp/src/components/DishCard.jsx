@@ -1,3 +1,4 @@
+import Icon from './Icon.jsx';
 import Price from './Price.jsx';
 
 export default function DishCard({ product, qty, onOpen, onAdd }) {
@@ -14,7 +15,7 @@ export default function DishCard({ product, qty, onOpen, onAdd }) {
         aria-label={`${product.name}: savatchaga qo'shish`}
         onClick={() => onAdd(product.id)}
       >
-        {qty ?? '➕'}
+        {qty ?? <Icon name="plus" />}
       </button>
     </article>
   );

@@ -63,11 +63,10 @@ main:has(.home) { padding-bottom: 0; }
 .lead { color: #d4d1ca; }
 .home { margin: -16px -16px 0; background: var(--ink); color: #fff; }
 .home .stories { margin: 0; padding: 14px 16px; border-top: 1px solid #ffffff1f; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand svg { width: 42px; height: 42px; color: var(--gold); }
-.brand b { display: block; font: 600 19px/1.1 var(--serif); letter-spacing: 0.03em; }
-.brand span { display: block; margin-top: 2px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: #b5b1a8; }
+.brand img { width: 74px; height: 72px; }
+.brand span { font-size: 11px; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; color: #b5b1a8; }
 .hero { padding: 230px 16px 24px; background: linear-gradient(#0d0d0f, #0d0d0f00 14%, #0d0d0f00 34%, #0d0d0f 58%), url('/images/hero.jpg') right top / auto 330px no-repeat; }
 .hero h1 { font-size: 50px; line-height: 1.05; margin: 8px 0 12px; }
 .hero em { font-style: normal; color: var(--gold); }

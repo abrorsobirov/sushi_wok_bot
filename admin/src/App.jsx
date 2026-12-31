@@ -7,7 +7,7 @@ export default function App() {
   return (
     <>
       <nav>
-        <b>Sushi &amp; Wok</b>
+        <img src="/images/logo.svg" alt="Sushi Wok" />
         <button className={page === 'orders' ? 'on' : ''} onClick={() => setPage('orders')}>Buyurtmalar</button>
         <button className={page === 'products' ? 'on' : ''} onClick={() => setPage('products')}>Mahsulotlar</button>
       </nav>

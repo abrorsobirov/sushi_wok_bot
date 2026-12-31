@@ -17,8 +17,8 @@ button:disabled { opacity: 0.5; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .primary, .primary:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 .danger, .danger:hover { background: var(--red); border-color: var(--red); color: #fff; }
-nav { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-bottom: 1px solid var(--line); }
-nav b { margin-right: 16px; font-size: 17px; }
+nav { display: flex; align-items: center; gap: 8px; padding: 8px 24px; border-bottom: 1px solid var(--line); }
+nav img { width: 48px; height: 47px; margin-right: 12px; }
 nav button { border-color: transparent; }
 nav .on { background: #f0f0f3; font-weight: 600; }
 main { max-width: 1280px; margin: 0 auto; padding: 24px; }

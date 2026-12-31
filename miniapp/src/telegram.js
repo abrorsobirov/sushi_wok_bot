@@ -5,8 +5,8 @@ export function initTelegram() {
   telegram.ready();
   telegram.expand();
   if (telegram.isVersionAtLeast('6.1')) {
-    telegram.setHeaderColor('#0d0d0f');
-    telegram.setBackgroundColor('#ffffff');
+    telegram.setHeaderColor('#0a0203');
+    telegram.setBackgroundColor('#0a0203');
   }
   if (telegram.isVersionAtLeast('7.7')) telegram.disableVerticalSwipes();
 }

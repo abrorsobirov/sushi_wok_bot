@@ -69,7 +69,13 @@ export default function App() {
     <>
       <main key={tab}>
         {tab === 'home' && (
-          <Home data={data} onOrder={() => setTab('catalog')} onOpen={setOpened} />
+          <Home
+            data={data}
+            cart={cart}
+            onOrder={() => setTab('catalog')}
+            onOpen={setOpened}
+            onAdd={addToCart}
+          />
         )}
         {tab === 'catalog' && (
           <Catalog products={data.products} cart={cart} onOpen={setOpened} onAdd={addToCart} />

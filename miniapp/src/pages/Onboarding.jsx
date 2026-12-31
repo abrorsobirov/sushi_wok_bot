@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 const SLIDES = [
-  ['/images/filadelfiya.svg', 'Sizni ochlik qiynayaptimi?', 'Biz sushi va issiqqina woklarni tezkor yetkazamiz.'],
-  ['/images/tovuqli-wok.svg', 'Bu qanday ishlaydi?', 'Tanlang, buyurtma bering va rohatlaning.'],
-  ['/images/kaliforniya.svg', '10,000+ odam', 'allaqachon biz bilan.'],
+  ['/images/spaysi-roll.jpg', 'Sizni ochlik qiynayaptimi?', 'Biz sushi va issiqqina woklarni tezkor yetkazamiz.'],
+  ['/images/achchiq-wok.jpg', 'Bu qanday ishlaydi?', 'Tanlang, buyurtma bering va rohatlaning.'],
+  ['/images/hero.jpg', '10,000+ odam', 'allaqachon biz bilan.'],
 ];
 
 export default function Onboarding({ onDone }) {

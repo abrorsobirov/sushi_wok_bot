@@ -39,6 +39,10 @@ export default function App() {
   }, [setCart]);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  useEffect(() => {
     load();
   }, [load]);
 
@@ -72,9 +76,9 @@ export default function App() {
           <Home
             data={data}
             cart={cart}
-            onOrder={() => setTab('catalog')}
             onOpen={setOpened}
             onAdd={addToCart}
+            onTab={setTab}
           />
         )}
         {tab === 'catalog' && (

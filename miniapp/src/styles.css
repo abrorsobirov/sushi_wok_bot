@@ -199,8 +199,11 @@ footer nav button { padding: 6px 0; }
 .tabs .active .svg-icon { color: var(--gold); }
 .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: linear-gradient(135deg, #ff6a3d, #7a5cff); color: #fff; font-size: 11px; line-height: 18px; }
 
+.chips .on, .tabs .active .icon { animation: pop 0.32s ease-out; }
+
+@keyframes pop { 35% { transform: scale(0.92) rotate(-2deg); } 70% { transform: scale(1.06) rotate(1.5deg); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes rise { from { transform: translateY(100%); } }
 @keyframes fill { to { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .overlay, .sheet, .slide, .logo::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .overlay, .sheet, .slide, .logo::before, .chips .on, .tabs .active .icon { animation: none; } }

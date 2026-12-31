@@ -5,15 +5,16 @@ import Catalog from './pages/Catalog.jsx';
 import Home from './pages/Home.jsx';
 import Onboarding from './pages/Onboarding.jsx';
 import Profile from './pages/Profile.jsx';
+import Icon from './components/Icon.jsx';
 import ProductSheet from './components/ProductSheet.jsx';
 import { useStored } from './storage.js';
 import { tapFeedback } from './telegram.js';
 
 const TABS = [
-  ['home', '🏠', 'Bosh sahifa'],
-  ['catalog', '🔍', 'Katalog'],
-  ['cart', '🛒', 'Savatcha'],
-  ['profile', '👤', 'Profil'],
+  ['home', 'home', 'Bosh sahifa'],
+  ['catalog', 'search', 'Katalog'],
+  ['cart', 'bag', 'Savatcha'],
+  ['profile', 'user', 'Profil'],
 ];
 const MAX_QTY = 50;
 
@@ -117,7 +118,7 @@ export default function App() {
             onClick={() => setTab(id)}
           >
             <span className="icon">
-              {icon}
+              <Icon name={icon} />
               {id === 'cart' && count > 0 && <b className="badge">{count}</b>}
             </span>
             {label}

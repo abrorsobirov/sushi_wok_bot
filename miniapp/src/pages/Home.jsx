@@ -49,7 +49,7 @@ export default function Home({ data, cart, onOpen, onAdd, onTab }) {
         ))}
       </ul>
 
-      <section className="light">
+      <section className="band">
         <Heading eyebrow="Menyudan">Bizning taomlar</Heading>
         <div className="grid">
           {dishes.slice(0, 6).map((p) => (
@@ -72,7 +72,7 @@ export default function Home({ data, cart, onOpen, onAdd, onTab }) {
         <button className="button" onClick={openMenu}>Taomlarni ko'rish <Icon name="arrow" /></button>
       </section>
 
-      <section className="light">
+      <section className="band">
         <Heading eyebrow="Uch qadam">Bu qanday ishlaydi?</Heading>
         <ol className="steps">
           {STEPS.map(([title, text], i) => (

@@ -1,5 +1,6 @@
 // Runs at the end of every Vercel build: prepares the database and connects Telegram.
 import { execFileSync } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import config, { missingSettings } from '../src/config/default.js';
 
 const problems = missingSettings();
@@ -17,11 +18,25 @@ if (process.env.VERCEL_ENV !== 'production') process.exit(0);
 execFileSync('npm', ['run', 'db:setup'], { stdio: 'inherit' });
 
 const { bot } = await import('../src/core/bot.js');
-await bot.api.setWebhook(`${config.miniAppUrl}/api/telegram`, {
+
+/** One dropped connection or "too many requests" must not fail the whole build. */
+async function persist(call) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await call();
+    } catch (error) {
+      console.error(`Telegram javob bermadi (${attempt}):`, error.message);
+      if (attempt === 5) throw error;
+      await sleep(Math.min(error.parameters?.retry_after ?? 2 * attempt, 30) * 1000);
+    }
+  }
+}
+
+await persist(() => bot.api.setWebhook(`${config.miniAppUrl}/api/telegram`, {
   secret_token: config.webhookSecret,
   allowed_updates: ['message', 'pre_checkout_query'],
-});
-await bot.api.setChatMenuButton({
+}));
+await persist(() => bot.api.setChatMenuButton({
   menu_button: { type: 'web_app', text: 'Buyurtma', web_app: { url: config.miniAppUrl } },
-});
+}));
 console.log(`Bot ulandi: ${config.miniAppUrl}`);

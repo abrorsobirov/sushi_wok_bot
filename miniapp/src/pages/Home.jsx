@@ -17,15 +17,15 @@ export default function Home({ me, dishes, cart, onOpen, onAdd, onTab }) {
 
   return (
     <div className="home">
-      <Brand />
-      <section className="hero">
+      <header className="hero">
+        <Brand />
         {favourites[0] && <img src={favourites[0].imageUrl} alt="" width="640" height="480" />}
-        <h1>Sushi san'ati</h1>
+        <h1>Sushi <span>san'ati</span></h1>
         <p>{me.name}, xush kelibsiz! Tanlang, biz tayyorlab, eshigingizgacha olib boramiz.</p>
         <button className="button wide" onClick={() => onTab('catalog')}>
           Menyuni ko'rish <Icon name="arrow" />
         </button>
-      </section>
+      </header>
 
       <Stories dishes={stories} onOpen={onOpen} />
 
@@ -50,7 +50,7 @@ export default function Home({ me, dishes, cart, onOpen, onAdd, onTab }) {
         </section>
       )}
 
-      <section>
+      <section className="how">
         <h2>Bu qanday ishlaydi?</h2>
         <ol className="steps">
           {STEPS.map(([title, text]) => <li key={title}><b>{title}.</b> {text}</li>)}

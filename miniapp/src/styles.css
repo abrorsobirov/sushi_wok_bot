@@ -246,14 +246,15 @@ main > h2 { margin: 28px 0 12px; }
   main { padding-top: 24px; }
   main:has(.home) { padding-top: 0; }
 
-  .hero { margin: 0 -16px; padding: 14px 16px 32px; }
+  .hero { margin: 0 -16px; padding: 14px 16px 18px; }
   .hero { overflow: hidden; }
   /* The set stands to the right; see-through lettering lies over its edge. */
-  .hero > img { width: 100%; margin: -48px 0 -38% 20%; }
-  .hero h1 { position: relative; font-size: 52px; line-height: 1; color: #ffffffd1; text-shadow: 0 2px 14px #000000b3; }
-  .hero p { position: relative; color: #ffffffd1; }
+  .hero > img { width: 88%; margin: -96px 0 calc(102px - 66%) 23%; }
+  .hero h1 { position: relative; margin: 0; font-size: 45px; line-height: 1; color: #ffffffd1; text-shadow: 0 2px 14px #000000b3; }
+  .hero p { position: relative; margin: 10px 0 14px; font-size: 15px; color: #ffffffd1; }
   .hero h1 span { display: block; color: #f3cd7cd1; }
-  .home > section { margin-top: 44px; }
+  .stories { margin-top: 20px; }
+  .home > section { margin-top: 32px; }
   .home > section h2, .section h2 { text-align: center; }
   .home > section h2::after, .section h2::after { content: ''; display: block; height: 7px; margin: 10px auto 0; background: radial-gradient(circle, #c9a04c 3px, #0000 3.5px) center / 15px 7px no-repeat, linear-gradient(#c9a04c, #c9a04c) left / 22px 1px no-repeat, linear-gradient(#c9a04c, #c9a04c) right / 22px 1px no-repeat; width: 62px; }
   .how { margin-inline: -16px; padding: 32px 16px; }

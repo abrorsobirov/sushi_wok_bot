@@ -30,7 +30,6 @@ export function Dish({ dish, cart, onOpen, onAdd }) {
         />
       </div>
       <h3>{dish.name}</h3>
-      {dish.description && <p className="desc">{dish.description}</p>}
       <Options dish={dish} chosen={chosen} cart={cart} onChoose={setChosen} />
     </article>
   );

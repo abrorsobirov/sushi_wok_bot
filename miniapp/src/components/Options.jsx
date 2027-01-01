@@ -19,7 +19,7 @@ export default function Options({ dish, chosen, cart, onChoose }) {
           type="button" key={p.id} aria-pressed={p.id === chosen.id}
           className={`pill ${p.id === chosen.id ? 'on' : ''}`} onClick={() => onChoose(p)}
         >
-          <span>{p.size}{cart[p.id] > 0 && ` × ${cart[p.id]}`}</span>
+          <span>{p.size}{p !== chosen && cart[p.id] > 0 && ` × ${cart[p.id]}`}</span>
           <b>{price(p.newPrice)}</b>
         </button>
       ))}

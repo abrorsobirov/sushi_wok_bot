@@ -11,6 +11,7 @@
   --line: #ffffff2e;
   --gold-line: #eed68fb3;
   --gold: #ecd08247;
+  --spot: radial-gradient(closest-side, #292c35, #1e2027 55%, transparent);
   --title: 'Shojumaru', 'Onest Variable', sans-serif;
   color-scheme: dark;
   accent-color: var(--accent);
@@ -26,8 +27,10 @@ button, input { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 img { display: block; width: 100%; height: auto; }
-/* Photos have a near-black backdrop: sink it below the page colour so no frame shows. */
-.dish img, .hero > img, .tiles img, .list > img, .sheet img, .line img, .slide img { filter: contrast(1.1) brightness(1.08); mix-blend-mode: lighten; }
+/* Dishes are cut out, with their own soft shadow; a faint light behind lets it show. */
+.photo, .hero, .sheet-body { isolation: isolate; }
+.photo::before { content: ''; position: absolute; z-index: -1; inset: -7% -5%; background: var(--spot); }
+.hero > img, .tiles img, .list > img, .sheet img, .slide img { background: var(--spot); }
 ul, ol { padding: 0; list-style: none; }
 h1, h2 { font-family: var(--title); font-weight: 400; color: var(--red); line-height: 1.2; text-wrap: balance; }
 h1 { font-size: 32px; }
@@ -145,7 +148,7 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .sheet-action .button { flex: 1; }
 
 .line { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.line img { width: 76px; height: 57px; }
+.line img { width: 68px; height: 51px; }
 .line > div:nth-child(2) { flex: 1; min-width: 0; }
 .line p { margin-top: 2px; font-size: 14px; color: var(--muted); }
 .upsell { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 16px; background: var(--surface); border-radius: 18px; }

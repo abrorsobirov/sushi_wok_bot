@@ -9,6 +9,8 @@ Doimiy ishlashi uchun Vercel'ga qo'yiladi. O'z kompyuteringizda sinash ham mumki
    - `BOT_TOKEN`: BotFather tokeni
    - `ADMIN_PASSWORD`: Admin Panel paroli, kamida 10 ta belgi
    - `DATABASE_URL` va `DATABASE_URL_UNPOOLED`: Neon manzillari
+   - Ixtiyoriy: `PAYME_TOKEN` va `CLICK_TOKEN`. Ularni BotFather beradi: botingiz > Bot Settings > Payments.
+     Tokeni yo'q to'lov turi mijozga ko'rinmaydi.
 3. **Deploy** ni bosing. Jadvallar, menyu va bot o'zi ulanadi.
 
 - Mini App: `https://LOYIHA.vercel.app`
@@ -45,7 +47,7 @@ npm run db:setup
 ```
 
 `neon login` brauzerni ochadi, o'sha yerda kiring. `npm run db:setup` jadvallarni yaratadi va
-menyuni to'ldiradi. Uni qayta bersangiz ham, menyudagi o'zgarishlar o'chmaydi.
+menyuni bir marta to'ldiradi. Uni qayta bersangiz ham, menyudagi o'zgarishlar o'chmaydi.
 
 ## 3. ngrok
 

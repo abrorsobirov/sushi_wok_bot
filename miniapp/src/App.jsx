@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from './api.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { api, money, sectionId, toDishes } from './api.js';
 import Cart from './pages/Cart.jsx';
 import Catalog from './pages/Catalog.jsx';
 import Home from './pages/Home.jsx';
@@ -12,7 +12,7 @@ import { tapFeedback } from './telegram.js';
 
 const TABS = [
   ['home', 'home', 'Bosh sahifa'],
-  ['catalog', 'search', 'Katalog'],
+  ['catalog', 'search', 'Menyu'],
   ['cart', 'bag', 'Savatcha'],
   ['profile', 'user', 'Profil'],
 ];
@@ -22,9 +22,12 @@ export default function App() {
   const [onboarded, setOnboarded] = useStored('onboarded', false);
   const [cart, setCart] = useStored('cart', {});
   const [tab, setTab] = useState('home');
+  const [section, setSection] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(null);
+
+  const closeSheet = useCallback(() => setOpened(null), []);
 
   const load = useCallback(async () => {
     setError('');
@@ -39,9 +42,18 @@ export default function App() {
     }
   }, [setCart]);
 
+  const dishes = useMemo(() => toDishes(data?.products ?? []), [data]);
+
+  const openTab = (next, category = null) => {
+    setTab(next);
+    setSection(category);
+  };
+
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [tab]);
+    const target = section && document.getElementById(sectionId(section));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [tab, section]);
 
   useEffect(() => {
     load();
@@ -69,28 +81,31 @@ export default function App() {
   if (!data) return <div className="center"><div className="spinner" aria-label="Yuklanmoqda" /></div>;
 
   const count = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const sum = data.products.reduce((all, p) => all + p.newPrice * (cart[p.id] ?? 0), 0);
+  const choosing = count > 0 && (tab === 'home' || tab === 'catalog');
 
   return (
     <>
-      <main key={tab}>
+      <main key={tab} className={choosing ? 'choosing' : ''}>
         {tab === 'home' && (
           <Home
-            data={data}
+            me={data.me}
+            dishes={dishes}
             cart={cart}
             onOpen={setOpened}
             onAdd={addToCart}
-            onTab={setTab}
+            onTab={openTab}
           />
         )}
         {tab === 'catalog' && (
-          <Catalog products={data.products} cart={cart} onOpen={setOpened} onAdd={addToCart} />
+          <Catalog dishes={dishes} cart={cart} onOpen={setOpened} onAdd={addToCart} />
         )}
         {tab === 'cart' && (
           <Cart
             data={data}
             cart={cart}
             onChange={addToCart}
-            onBrowse={() => setTab('catalog')}
+            onBrowse={() => openTab('catalog')}
             onReload={load}
             onDone={(phone) => {
               setCart({});
@@ -109,13 +124,19 @@ export default function App() {
           />
         )}
       </main>
+      {choosing && (
+        <button className="order-bar" onClick={() => setTab('cart')}>
+          <span>{count} ta · <b>{money(sum)}</b></span>
+          <span>Buyurtma berish <Icon name="arrow" /></span>
+        </button>
+      )}
       <nav className="tabs">
         {TABS.map(([id, icon, label]) => (
           <button
             key={id}
             className={tab === id ? 'active' : ''}
             aria-current={tab === id ? 'page' : undefined}
-            onClick={() => setTab(id)}
+            onClick={() => openTab(id)}
           >
             <span className="icon">
               <Icon name={icon} />
@@ -127,12 +148,10 @@ export default function App() {
       </nav>
       {opened && (
         <ProductSheet
-          product={opened}
-          onClose={() => setOpened(null)}
-          onAdd={() => {
-            addToCart(opened.id);
-            setOpened(null);
-          }}
+          dish={opened}
+          cart={cart}
+          onClose={closeSheet}
+          onAdd={addToCart}
         />
       )}
     </>

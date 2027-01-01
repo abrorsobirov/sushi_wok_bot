@@ -8,6 +8,16 @@ export const Order = {
       orderBy: { id: 'desc' },
       take: 50,
     }),
+  byId: (id) => prisma.order.findUnique({ where: { id }, include: { user: true } }),
+  remove: (id) => prisma.order.delete({ where: { id } }),
+  /** Resolves to false if the order was already paid. */
+  markPaid: async (id, paymentId) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, paidAt: null },
+      data: { paidAt: new Date(), paymentId },
+    });
+    return count === 1;
+  },
   latest: () =>
     prisma.order.findMany({
       include: { user: { select: { name: true, phone: true } } },

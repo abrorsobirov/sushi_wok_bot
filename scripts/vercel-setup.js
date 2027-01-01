@@ -19,7 +19,7 @@ execFileSync('npm', ['run', 'db:setup'], { stdio: 'inherit' });
 const { bot } = await import('../src/core/bot.js');
 await bot.api.setWebhook(`${config.miniAppUrl}/api/telegram`, {
   secret_token: config.webhookSecret,
-  allowed_updates: ['message'],
+  allowed_updates: ['message', 'pre_checkout_query'],
 });
 await bot.api.setChatMenuButton({
   menu_button: { type: 'web_app', text: 'Buyurtma', web_app: { url: config.miniAppUrl } },

@@ -3,7 +3,7 @@ import config from './src/config/default.js';
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations', seed: 'node prisma/seed.js' },
+  migrations: { path: 'prisma/migrations' },
   // Migrations need the direct (unpooled) Neon address.
   datasource: { url: config.migrationUrl },
 });

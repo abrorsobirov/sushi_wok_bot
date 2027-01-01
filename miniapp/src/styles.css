@@ -106,7 +106,7 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .hero h1 { font-size: 38px; margin-top: 4px; }
 .hero p { margin: 8px 0 20px; color: var(--soft); overflow-wrap: anywhere; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
-.tiles button { text-align: left; font-size: 14px; font-weight: 600; line-height: 1.25; align-self: start; }
+.tiles button { text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; align-self: start; }
 .tiles button:active img { transform: scale(0.96); }
 .tiles img { margin-bottom: 6px; transition: transform 0.2s; }
 .rail, .stories, .chips { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
@@ -142,7 +142,7 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .section h2 { margin-bottom: 14px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; }
 
-.dish { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.dish { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 .dish h3 { font-size: 14px; overflow-wrap: anywhere; }
 .photo { position: relative; width: 100%; margin-bottom: 10px; }
 .photo > button:first-child { display: block; width: 100%; }
@@ -153,7 +153,7 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .photo .stepper button { position: relative; width: 32px; height: 32px; }
 .photo .stepper button::after { content: ''; position: absolute; inset: -6px 0; }
 .price { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
-.dish .price { gap: 2px 8px; margin-top: 6px; font-size: 13px; }
+.dish .price { justify-content: center; gap: 2px 8px; margin-top: 6px; font-size: 13px; }
 .dish .pill { padding: 3px 10px; font-size: 14px; }
 .price s { color: var(--muted); font-size: 13px; }
 .options { display: grid; gap: 5px; width: 100%; margin-top: 6px; }

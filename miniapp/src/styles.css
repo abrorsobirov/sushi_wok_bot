@@ -109,6 +109,8 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .chips { position: sticky; z-index: 4; top: 0; gap: 8px; margin-top: 4px; padding-block: 10px; background: var(--ink); }
 .chips button { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 20px; background: var(--surface); font-weight: 500; }
 .section { padding-top: 24px; scroll-margin-top: 56px; }
+/* Tall enough to reach the top, so its own tab lights up. */
+.section:last-child { min-height: 70vh; }
 .section h2 { margin-bottom: 14px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 14px; }
 

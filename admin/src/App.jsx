@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
+import Cashiers from './Cashiers.jsx';
 import Login from './Login.jsx';
 import Orders from './Orders.jsx';
 import Products from './Products.jsx';
@@ -35,13 +36,20 @@ export default function App() {
         <img src="/images/logo.svg" alt="Sushi Wok" />
         <button className={page === 'orders' ? 'on' : ''} onClick={() => setPage('orders')}>Buyurtmalar</button>
         {isAdmin && (
-          <button className={page === 'products' ? 'on' : ''} onClick={() => setPage('products')}>Mahsulotlar</button>
+          <>
+            <button className={page === 'products' ? 'on' : ''} onClick={() => setPage('products')}>Mahsulotlar</button>
+            <button className={page === 'cashiers' ? 'on' : ''} onClick={() => setPage('cashiers')}>Kassirlar</button>
+          </>
         )}
         <button className="logout" onClick={() => api('/logout', 'POST').then(() => setRole(''), () => {})}>
           Chiqish
         </button>
       </nav>
-      <main>{page === 'orders' ? <Orders isAdmin={isAdmin} /> : <Products />}</main>
+      <main>
+        {page === 'orders' && <Orders isAdmin={isAdmin} />}
+        {page === 'products' && <Products />}
+        {page === 'cashiers' && <Cashiers />}
+      </main>
     </>
   );
 }

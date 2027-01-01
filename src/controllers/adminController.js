@@ -1,20 +1,14 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-  BadRequest, createCashierSession, createSession, hashPassword, isAdminPassword, isPassword, setSession,
+  BadRequest, createCashierSession, createSession, isAdminPassword, isPassword, parseId, setSession,
 } from '../middlewares/auth.middleware.js';
+import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 
 const MAX_PRICE = 100_000_000;
-const MIN_CASHIER_PASSWORD = 8;
-
-function parseId(value) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) throw new BadRequest("Noto'g'ri raqam.");
-  return id;
-}
 
 function parsePrice(value, label) {
   if (!Number.isInteger(value) || value < 0 || value > MAX_PRICE) {
@@ -51,17 +45,13 @@ export async function login(req, res) {
     setSession(res, createSession());
     return res.json({ role: 'admin' });
   }
-  const { cashierHash } = await Settings.get();
-  if (isPassword(password, cashierHash)) {
-    setSession(res, createCashierSession(cashierHash));
+  const cashier = (await Cashier.all()).find((c) => isPassword(password, c.passwordHash));
+  if (cashier) {
+    setSession(res, createCashierSession(cashier));
     return res.json({ role: 'cashier' });
   }
   await sleep(1000); // Slows down password guessing.
   res.status(401).json({ error: "Parol noto'g'ri." });
-}
-
-export function whoAmI(req, res) {
-  res.json({ role: req.role });
 }
 
 export function logout(req, res) {
@@ -88,7 +78,7 @@ export async function updateOrder(req, res) {
 }
 
 export function parseSettings(body) {
-  const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder, cashierPassword } = body ?? {};
+  const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder } = body ?? {};
   const settings = {};
   if (deliveryPaid !== undefined) settings.deliveryPaid = deliveryPaid === true;
   if (deliveryFee !== undefined) settings.deliveryFee = parsePrice(deliveryFee, 'Yetkazish narxi');
@@ -104,18 +94,10 @@ export function parseSettings(body) {
     if (digits && !holder) throw new BadRequest('Karta egasining ismini yozing.');
     Object.assign(settings, { cardNumber: digits, cardHolder: digits && holder });
   }
-  if (cashierPassword !== undefined) {
-    const password = String(cashierPassword);
-    if (password && password.length < MIN_CASHIER_PASSWORD) {
-      throw new BadRequest(`Kassir paroli kamida ${MIN_CASHIER_PASSWORD} ta belgi bo'lsin.`);
-    }
-    if (isAdminPassword(password)) throw new BadRequest("Kassirga admin parolidan boshqa parol qo'ying.");
-    settings.cashierHash = password && hashPassword(password);
-  }
   return settings;
 }
 
-const forPanel = ({ cashierHash, ...settings }) => ({ ...settings, hasCashier: Boolean(cashierHash) });
+const forPanel = ({ cashierHash, adminChatId, ...settings }) => settings;
 
 export async function getSettings(req, res) {
   res.json(forPanel(await Settings.get()));

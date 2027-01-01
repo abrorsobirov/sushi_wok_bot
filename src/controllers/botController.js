@@ -2,10 +2,12 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { User } from '../models/User.js';
+import { joinBot } from './staffController.js';
 
 const fullName = (from) => [from.first_name, from.last_name].filter(Boolean).join(' ');
 
 export async function start(ctx) {
+  if (ctx.match?.startsWith('staff-')) return joinBot(ctx);
   await User.save(ctx.from.id, { name: fullName(ctx.from) });
   if (!config.miniAppUrl) {
     return ctx.reply("Ilova manzili hali ulanmagan. .env faylidagi MINI_APP_URL ni to'ldiring.");

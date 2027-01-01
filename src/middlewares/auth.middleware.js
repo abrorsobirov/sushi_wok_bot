@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import config from '../config/default.js';
-import { Settings } from '../models/Settings.js';
+import { Cashier } from '../models/Cashier.js';
 
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 
@@ -67,18 +67,37 @@ export function isPassword(password, hash) {
 }
 
 // A cashier's session also depends on their password, so changing it signs them out.
-const signCashier = (expires, hash) =>
-  digest(`${config.adminPassword}:${config.botToken}`, `cashier:${expires}:${hash}`).toString('hex');
+const signCashier = (id, expires, hash) =>
+  digest(`${config.adminPassword}:${config.botToken}`, `cashier:${id}:${expires}:${hash}`).toString('hex');
 
-export function createCashierSession(hash, now = Date.now() / 1000) {
+export function createCashierSession({ id, passwordHash }, now = Date.now() / 1000) {
   const expires = Math.floor(now) + SESSION_SECONDS;
-  return `cashier.${expires}.${signCashier(expires, hash)}`;
+  return `cashier.${id}.${expires}.${signCashier(id, expires, passwordHash)}`;
 }
 
-export function isCashierSession(value, hash, now = Date.now() / 1000) {
-  const [role, expires, signature] = String(value ?? '').split('.');
-  if (role !== 'cashier' || !config.adminPassword || !hash || !signature || !(Number(expires) > now)) return false;
-  return timingSafeEqual(digest('session', signature), digest('session', signCashier(expires, hash)));
+export function isCashierSession(value, cashier, now = Date.now() / 1000) {
+  const [role, id, expires, signature] = String(value ?? '').split('.');
+  if (role !== 'cashier' || Number(id) !== cashier?.id) return false;
+  if (!config.adminPassword || !signature || !(Number(expires) > now)) return false;
+  const expected = signCashier(id, expires, cashier.passwordHash);
+  return timingSafeEqual(digest('session', signature), digest('session', expected));
+}
+
+const CODE_SECONDS = 15 * 60;
+const signCode = (id, expires) =>
+  digest(`${config.adminPassword}:${config.botToken}`, `code:${id}:${expires}`).toString('hex').slice(0, 32);
+
+/** A short-lived code for the bot's start link, which allows letters, digits, _ and - only. */
+export function createStaffCode(id, now = Date.now() / 1000) {
+  const expires = Math.floor(now) + CODE_SECONDS;
+  return `staff-${id}-${expires}-${signCode(id, expires)}`;
+}
+
+/** Returns the id in the code, or null if the code is wrong or too old. */
+export function readStaffCode(code, now = Date.now() / 1000) {
+  const [, id, expires, signature] = String(code).match(/^staff-(\d{1,9})-(\d{1,12})-([0-9a-f]{32})$/) ?? [];
+  if (!signature || !config.adminPassword || !(Number(expires) > now)) return null;
+  return timingSafeEqual(Buffer.from(signature), Buffer.from(signCode(id, expires))) ? Number(id) : null;
 }
 
 export function setSession(res, value) {
@@ -95,9 +114,12 @@ export function setSession(res, value) {
 export async function staffAuth(req, res, next) {
   const cookie = req.get('Cookie')?.match(/(?:^|;\s*)admin=([^;]+)/)?.[1];
   if (isSession(cookie)) req.role = 'admin';
-  else if (cookie?.startsWith('cashier.') && isCashierSession(cookie, (await Settings.get()).cashierHash)) {
-    req.role = 'cashier';
-  } else return res.status(401).json({ error: 'Parolni kiriting.' });
+  else {
+    const id = Number(cookie?.match(/^cashier\.(\d{1,9})\./)?.[1]);
+    const cashier = id ? await Cashier.byId(id) : null;
+    if (!isCashierSession(cookie, cashier)) return res.status(401).json({ error: 'Parolni kiriting.' });
+    Object.assign(req, { role: 'cashier', cashier });
+  }
   next();
 }
 
@@ -108,6 +130,12 @@ export function adminOnly(req, res, next) {
 
 export class BadRequest extends Error {
   status = 400;
+}
+
+export function parseId(value) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) throw new BadRequest("Noto'g'ri raqam.");
+  return id;
 }
 
 export function errorHandler(error, req, res, next) {

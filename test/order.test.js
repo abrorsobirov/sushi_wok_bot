@@ -8,6 +8,7 @@ process.env.CLICK_TOKEN = '';
 const { parseSettings } = await import('../src/controllers/adminController.js');
 const { parseOrder } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
+const { orderText } = await import('../src/controllers/staffController.js');
 const { distanceKm, pointOf } = await import('../src/utils/distance.js');
 
 test('distance is measured from the point in the order', () => {
@@ -47,4 +48,17 @@ test('settings reject bad prices and places', () => {
   assert.deepEqual(parseSettings({ cardNumber: '', cardHolder: 'A' }), { cardNumber: '', cardHolder: '' });
   assert.throws(() => parseSettings({ cardNumber: '1111 2222', cardHolder: 'A' }));
   assert.throws(() => parseSettings({ cardNumber: '1111222233334444' }));
+});
+
+test('staff see what was ordered, by whom, where and how far', () => {
+  const text = orderText(
+    {
+      id: 7, total: 105000, deliveryFee: 15000, payment: 'karta', paidAt: null,
+      items: [{ name: 'Pepperoni, 38 sm', qty: 1 }], location: 'Navoiy 5 https://maps.google.com/?q=41.3,69.2',
+    },
+    { name: 'Ali', phone: '+998901234567' }, { lat: 41.31, lon: 69.2 },
+  );
+  for (const part of ['№7', 'Pepperoni, 38 sm × 1', "105 000 so'm", "15 000 so'm", "to'lanmagan", '+998901234567', 'Navoiy 5', '1,1 km']) {
+    assert.ok(text.includes(part), part);
+  }
 });

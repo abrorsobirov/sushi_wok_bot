@@ -6,8 +6,8 @@ process.env.ADMIN_PASSWORD = 'test-password';
 process.env.DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x';
 const { parseProduct } = await import('../src/controllers/adminController.js');
 const {
-  adminOnly, createCashierSession, createSession, hashPassword, isAdminPassword, isCashierSession, isPassword,
-  isSession, readInitData,
+  adminOnly, createCashierSession, createSession, createStaffCode, hashPassword, isAdminPassword, isCashierSession, isPassword,
+  isSession, readInitData, readStaffCode,
 } = await import(
   '../src/middlewares/auth.middleware.js'
 );
@@ -58,13 +58,15 @@ test('a cashier session works until the cashier password changes and is never an
   assert.equal(isPassword('kassir-parol', hash), true);
   assert.equal(isPassword('boshqa-parol', hash), false);
   assert.equal(isPassword('', ''), false);
-  const session = createCashierSession(hash, 1000);
-  assert.equal(isCashierSession(session, hash, 2000), true);
-  assert.equal(isCashierSession(session, hashPassword('kassir-parol'), 2000), false);
-  assert.equal(isCashierSession(session, '', 2000), false);
-  assert.equal(isCashierSession(createSession(1000), hash, 2000), false);
+  const ali = { id: 3, passwordHash: hash };
+  const session = createCashierSession(ali, 1000);
+  assert.equal(isCashierSession(session, ali, 2000), true);
+  assert.equal(isCashierSession(session, { id: 3, passwordHash: hashPassword('kassir-parol') }, 2000), false);
+  assert.equal(isCashierSession(session, { id: 4, passwordHash: hash }, 2000), false);
+  assert.equal(isCashierSession(session, null, 2000), false);
+  assert.equal(isCashierSession(createSession(1000), ali, 2000), false);
   assert.equal(isSession(session, 2000), false);
-  assert.equal(isSession(session.replace('cashier.', ''), 2000), false);
+  assert.equal(isSession(session.replace('cashier.3.', ''), 2000), false);
 });
 
 test('only the admin passes adminOnly', () => {
@@ -77,4 +79,14 @@ test('only the admin passes adminOnly', () => {
   assert.equal(run('admin'), 'ok');
   assert.equal(run('cashier'), 403);
   assert.equal(run(undefined), 403);
+});
+
+test('a bot link code names one person and runs out', () => {
+  const code = createStaffCode(3, 1000);
+  assert.match(code, /^[\w-]{1,64}$/);
+  assert.equal(readStaffCode(code, 1100), 3);
+  assert.equal(readStaffCode(createStaffCode(0, 1000), 1100), 0);
+  assert.equal(readStaffCode(code, 1000 + 16 * 60), null);
+  assert.equal(readStaffCode(code.replace('staff-3', 'staff-0'), 1100), null);
+  assert.equal(readStaffCode('', 1100), null);
 });

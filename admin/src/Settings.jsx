@@ -4,19 +4,17 @@ import { api, money } from './api.js';
 const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
 const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
 
-/** What only the admin may set: delivery price, card, cashier password, the restaurant's place. */
+/** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
   const [fee, setFee] = useState('');
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
-  const [cashier, setCashier] = useState('');
   const [place, setPlace] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
 
   const show = (saved) => {
     setSettings(saved);
-    setCashier('');
     setFee(saved.deliveryFee || '');
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
     setError('');
@@ -58,7 +56,7 @@ export default function Settings({ onPlaced }) {
   const typed = Number(fee || 0);
 
   return (
-    <section className="delivery">
+    <section className="panel delivery">
       <div className="line">
         <label className="switch">
           <input
@@ -99,25 +97,6 @@ export default function Settings({ onPlaced }) {
           value={card.cardHolder} onChange={(e) => setCard({ ...card, cardHolder: e.target.value })}
         />
         {cardChanged && <button>Kartani saqlash</button>}
-      </form>
-      <form
-        className="line"
-        onSubmit={(event) => {
-          event.preventDefault();
-          save({ cashierPassword: cashier });
-        }}
-      >
-        <span>
-          Kassir paroli: <b>{settings.hasCashier ? "qo'yilgan" : "yo'q"}</b>
-        </span>
-        <input
-          type="password" placeholder="Yangi parol" aria-label="Kassir uchun yangi parol"
-          autoComplete="new-password" value={cashier} onChange={(e) => setCashier(e.target.value)}
-        />
-        {cashier && <button>Parolni saqlash</button>}
-        {settings.hasCashier && !cashier && (
-          <button type="button" onClick={() => save({ cashierPassword: '' })}>Kassirni chiqarish</button>
-        )}
       </form>
       <div className="line">
         {lat === null ? (

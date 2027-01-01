@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from './api.js';
+import BotAlerts from './BotAlerts.jsx';
 import Settings from './Settings.jsx';
 
 const REFRESH_MS = 5000;
@@ -60,6 +61,7 @@ export default function Orders({ isAdmin }) {
   return (
     <>
       <h1>Buyurtmalar</h1>
+      <BotAlerts />
       {isAdmin && <Settings onPlaced={load} />}
       {error && <p className="error" role="alert">{error}</p>}
       {orders?.length === 0 && <p className="muted">Hali buyurtma yo'q. Yangilari shu yerda o'zi paydo bo'ladi.</p>}

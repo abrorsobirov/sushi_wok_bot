@@ -67,6 +67,16 @@ model Settings {
   /// Customers may transfer money to this card. Empty: not offered.
   cardNumber   String  @default("")
   cardHolder   String  @default("")
-  /// Empty: the cashier can't sign in.
+  /// The admin's own Telegram chat, where new orders are sent.
+  adminChatId  BigInt?
+  /// Unused since cashiers have their own table.
   cashierHash  String  @default("")
+}
+
+model Cashier {
+  id           Int     @id @default(autoincrement())
+  name         String
+  passwordHash String
+  /// Their Telegram chat, where new orders are sent.
+  chatId       BigInt?
 }

@@ -6,6 +6,7 @@ import { deliveryFee, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
+import { notifyStaff } from './staffController.js';
 
 export async function getMe(req, res) {
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name });
@@ -83,7 +84,10 @@ export async function createOrder(req, res) {
     userId: user.id, items, total, location, payment, deliveryFee: fee,
   });
   if (payment === 'naqd' || payment === 'karta') {
-    await confirmOrder(req.telegramUser.id, payment === 'karta' && { order, settings });
+    await Promise.all([
+      confirmOrder(req.telegramUser.id, payment === 'karta' && { order, settings }),
+      notifyStaff(order, user),
+    ]);
     return res.status(201).json({ id: order.id });
   }
   try {

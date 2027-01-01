@@ -3,6 +3,7 @@ import { bot } from '../core/bot.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { confirmOrder } from './botController.js';
+import { notifyStaff } from './staffController.js';
 
 // Telegram counts UZS in tiyin.
 const tiyin = (som) => som * 100;
@@ -52,10 +53,10 @@ export async function checkPayment(ctx) {
 
 export async function savePayment(ctx) {
   const payment = ctx.message.successful_payment;
-  const isNew = await Order.markPaid(
-    Number(payment.invoice_payload),
-    payment.provider_payment_charge_id,
-  );
+  const id = Number(payment.invoice_payload);
+  const isNew = await Order.markPaid(id, payment.provider_payment_charge_id);
   // Telegram may send the same payment twice.
-  if (isNew) await confirmOrder(ctx.from.id);
+  if (!isNew) return;
+  const order = await Order.byId(id);
+  await Promise.all([confirmOrder(ctx.from.id), notifyStaff(order, order.user)]);
 }

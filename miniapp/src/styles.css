@@ -127,8 +127,8 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .options .on { background: var(--gold); border-color: var(--gold-line); }
 
 /* Square crop: every drink stands in the middle of its picture. */
-.list img { flex: none; width: 68px; height: 68px; object-fit: cover; }
-.list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.list img { flex: none; width: 84px; height: 84px; object-fit: cover; }
+.list li { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .list li > div:nth-child(2) { flex: 1; min-width: 0; }
 .list p { margin-bottom: 6px; line-height: 1.25; }
 .list p span { color: var(--muted); }
@@ -186,7 +186,7 @@ main > h2 { margin: 28px 0 12px; }
 .tabs .active { color: #fff; font-weight: 600; background: var(--gold); border-color: var(--gold-line); }
 .badge { position: absolute; top: -5px; right: -11px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--fill); color: #fff; font-size: 11px; line-height: 18px; }
 .chips .on, .tabs .active .icon { animation: pop 0.32s ease-out; }
-@media (max-width: 359px) { .order-bar { padding: 0 14px; font-size: 14px; } .photo .stepper { right: -4px; } h1 { font-size: 28px; } .options button { padding: 4px 9px; font-size: 14px; } .list img { width: 56px; height: 56px; } .list li { gap: 8px; } .tabs button { font-size: 11px; } }
+@media (max-width: 359px) { .order-bar { padding: 0 14px; font-size: 14px; } .photo .stepper { right: -4px; } h1 { font-size: 28px; } .options button { padding: 4px 9px; font-size: 14px; } .list img { width: 68px; height: 68px; } .list li { gap: 4px; } .tabs button { font-size: 11px; } }
 
 @keyframes pop { 35% { transform: scale(0.92) rotate(-2deg); } 70% { transform: scale(1.06) rotate(1.5deg); } }
 @keyframes open { from { clip-path: inset(0 0 0 70% round 22px); } to { clip-path: inset(0 round 22px); } }

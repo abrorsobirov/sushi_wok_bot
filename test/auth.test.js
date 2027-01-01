@@ -3,8 +3,12 @@ import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
 process.env.ADMIN_PASSWORD = 'test-password';
+process.env.DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x';
 const { parseProduct } = await import('../src/controllers/adminController.js');
-const { createSession, isAdminPassword, isSession, readInitData } = await import(
+const {
+  adminOnly, createCashierSession, createSession, hashPassword, isAdminPassword, isCashierSession, isPassword,
+  isSession, readInitData,
+} = await import(
   '../src/middlewares/auth.middleware.js'
 );
 
@@ -47,4 +51,30 @@ test('admin session is accepted until it expires or is changed', () => {
   assert.equal(isSession(session, 1000 + 31 * 86400), false);
   assert.equal(isSession(session.replace(/^\d+/, '9999999999'), 2000), false);
   assert.equal(isSession('', 2000), false);
+});
+
+test('a cashier session works until the cashier password changes and is never an admin session', () => {
+  const hash = hashPassword('kassir-parol');
+  assert.equal(isPassword('kassir-parol', hash), true);
+  assert.equal(isPassword('boshqa-parol', hash), false);
+  assert.equal(isPassword('', ''), false);
+  const session = createCashierSession(hash, 1000);
+  assert.equal(isCashierSession(session, hash, 2000), true);
+  assert.equal(isCashierSession(session, hashPassword('kassir-parol'), 2000), false);
+  assert.equal(isCashierSession(session, '', 2000), false);
+  assert.equal(isCashierSession(createSession(1000), hash, 2000), false);
+  assert.equal(isSession(session, 2000), false);
+  assert.equal(isSession(session.replace('cashier.', ''), 2000), false);
+});
+
+test('only the admin passes adminOnly', () => {
+  const run = (role) => {
+    let result;
+    const res = { status: (code) => ({ json: () => { result = code; } }) };
+    adminOnly({ role }, res, () => { result = 'ok'; });
+    return result;
+  };
+  assert.equal(run('admin'), 'ok');
+  assert.equal(run('cashier'), 403);
+  assert.equal(run(undefined), 403);
 });

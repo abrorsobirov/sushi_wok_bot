@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import config from '../config/default.js';
+import { Settings } from '../models/Settings.js';
 
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 
@@ -56,6 +57,30 @@ export function isSession(value, now = Date.now() / 1000) {
   return timingSafeEqual(digest('session', signature), digest('session', signSession(expires)));
 }
 
+export function hashPassword(password, salt = randomBytes(16).toString('hex')) {
+  return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`;
+}
+
+export function isPassword(password, hash) {
+  if (!hash || typeof password !== 'string') return false;
+  return timingSafeEqual(Buffer.from(hashPassword(password, hash.split(':')[0])), Buffer.from(hash));
+}
+
+// A cashier's session also depends on their password, so changing it signs them out.
+const signCashier = (expires, hash) =>
+  digest(`${config.adminPassword}:${config.botToken}`, `cashier:${expires}:${hash}`).toString('hex');
+
+export function createCashierSession(hash, now = Date.now() / 1000) {
+  const expires = Math.floor(now) + SESSION_SECONDS;
+  return `cashier.${expires}.${signCashier(expires, hash)}`;
+}
+
+export function isCashierSession(value, hash, now = Date.now() / 1000) {
+  const [role, expires, signature] = String(value ?? '').split('.');
+  if (role !== 'cashier' || !config.adminPassword || !hash || !signature || !(Number(expires) > now)) return false;
+  return timingSafeEqual(digest('session', signature), digest('session', signCashier(expires, hash)));
+}
+
 export function setSession(res, value) {
   res.cookie('admin', value, {
     httpOnly: true,
@@ -66,10 +91,19 @@ export function setSession(res, value) {
   });
 }
 
-export function adminAuth(req, res, next) {
+/** Lets in the admin and the cashier, and notes which one it is. */
+export async function staffAuth(req, res, next) {
   const cookie = req.get('Cookie')?.match(/(?:^|;\s*)admin=([^;]+)/)?.[1];
-  if (isSession(cookie)) return next();
-  res.status(401).json({ error: 'Parolni kiriting.' });
+  if (isSession(cookie)) req.role = 'admin';
+  else if (cookie?.startsWith('cashier.') && isCashierSession(cookie, (await Settings.get()).cashierHash)) {
+    req.role = 'cashier';
+  } else return res.status(401).json({ error: 'Parolni kiriting.' });
+  next();
+}
+
+export function adminOnly(req, res, next) {
+  if (req.role === 'admin') return next();
+  res.status(403).json({ error: 'Buni faqat admin qila oladi.' });
 }
 
 export class BadRequest extends Error {

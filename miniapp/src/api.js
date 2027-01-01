@@ -22,12 +22,14 @@ export async function api(path, body) {
   return data;
 }
 
-export const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click' };
+export const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga o\'tkazma' };
 
 const digits = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
 export const money = (n) => `${digits(n)} so'm`;
 /** A price without the currency, as in the printed menu. */
 export const price = digits;
+
+export const cardDigits = (number) => number.replace(/(\d{4})(?=\d)/g, '$1 ');
 
 /** Gathers the sizes of each dish: [{ key, name, category, options: [product, …] }, …]. */
 export function toDishes(products) {

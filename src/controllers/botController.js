@@ -21,13 +21,23 @@ export async function saveContact(ctx) {
   await User.save(ctx.from.id, { name: fullName(ctx.from), phone: contact.phone_number });
 }
 
-/** The order is already saved, so a failed message must not fail the order. */
-export async function confirmOrder(telegramId) {
+const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{${size}})+$)`, 'g'), ' ');
+
+/**
+ * The order is already saved, so a failed message must not fail the order.
+ * With a transfer, the message also says how much to send to which card.
+ */
+export async function confirmOrder(telegramId, transfer) {
+  let text = "Buyurtmangiz muvaffaqiyatli qabul qilindi! Kuryerimiz tez orada bog'lanadi 🍣";
+  const options = {};
+  if (transfer) {
+    const { order, settings } = transfer;
+    text += `\n\n№${order.id} buyurtma uchun ${spaced(order.total, 3)} so'mni shu kartaga o'tkazing:`
+      + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`;
+    options.reply_markup = new InlineKeyboard().copyText('Karta raqamini nusxalash', settings.cardNumber);
+  }
   try {
-    await bot.api.sendMessage(
-      telegramId,
-      "Buyurtmangiz muvaffaqiyatli qabul qilindi! Kuryerimiz tez orada bog'lanadi 🍣",
-    );
+    await bot.api.sendMessage(telegramId, text, options);
   } catch (error) {
     console.error('Mijozga xabar yuborilmadi:', error.message);
   }

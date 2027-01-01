@@ -16,7 +16,8 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
   const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, data.deliveryFee);
-  const methods = ['naqd', ...(canPayOnline ? data.payments : [])];
+  const methods = ['naqd', ...(data.card ? ['karta'] : []), ...(canPayOnline ? data.payments : [])];
+  const online = data.payments.includes(payment);
 
   if (!lines.length) {
     return (
@@ -46,7 +47,8 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       const order = await api('/orders', { items, phone, address, payment, total, ...point });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
-      if (!order.invoiceUrl) telegram?.close();
+      // A transfer needs the card number, which the next page shows.
+      if (payment === 'naqd') telegram?.close();
     } catch (e) {
       setError(e.message);
       setSending(false);
@@ -119,6 +121,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
           ))}
         </fieldset>
       )}
+      {payment === 'karta' && (
+        <p className="hint">Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.</p>
+      )}
 
       <p className="total delivery">
         Yetkazib berish <b>{data.deliveryFee ? money(data.deliveryFee) : 'Bepul'}</b>
@@ -130,7 +135,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         </p>
       )}
       <button className="button wide" disabled={sending}>
-        {sending ? 'Yuborilmoqda…' : payment === 'naqd' ? 'Buyurtmani tasdiqlash' : `${PAYMENTS[payment]} orqali to'lash`}
+        {sending ? 'Yuborilmoqda…' : online ? `${PAYMENTS[payment]} orqali to'lash` : 'Buyurtmani tasdiqlash'}
       </button>
     </form>
   );

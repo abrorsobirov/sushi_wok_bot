@@ -20,6 +20,9 @@ export async function getProducts(req, res) {
     upsellId: upsell?.id ?? null,
     deliveryFee: deliveryFee(settings),
     payments: Object.keys(config.paymentTokens),
+    card: settings.cardNumber
+      ? { number: settings.cardNumber, holder: settings.cardHolder }
+      : null,
   });
 }
 
@@ -40,7 +43,7 @@ export function parseOrder(body) {
     }
     quantities.set(item.id, item.qty);
   }
-  if (payment !== 'naqd' && !Object.hasOwn(config.paymentTokens, payment)) {
+  if (!['naqd', 'karta'].includes(payment) && !Object.hasOwn(config.paymentTokens, payment)) {
     throw new BadRequest("Bu to'lov turi hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
   const digits = String(phone ?? '').replace(/\D/g, '');
@@ -66,6 +69,9 @@ export async function createOrder(req, res) {
   const items = products.map((p) => ({
     id: p.id, name: [p.name, p.size].filter(Boolean).join(', '), price: p.newPrice, qty: quantities.get(p.id),
   }));
+  if (payment === 'karta' && !settings.cardNumber) {
+    throw new BadRequest("Kartaga o'tkazma hozir ishlamayapti. Naqd to'lovni tanlang.");
+  }
   const fee = deliveryFee(settings);
   const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
   // The customer must never pay a sum other than the one they saw.
@@ -76,8 +82,8 @@ export async function createOrder(req, res) {
   const order = await Order.create({
     userId: user.id, items, total, location, payment, deliveryFee: fee,
   });
-  if (payment === 'naqd') {
-    await confirmOrder(req.telegramUser.id);
+  if (payment === 'naqd' || payment === 'karta') {
+    await confirmOrder(req.telegramUser.id, payment === 'karta' && { order, settings });
     return res.status(201).json({ id: order.id });
   }
   try {

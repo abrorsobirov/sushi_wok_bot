@@ -18,6 +18,12 @@ export const Order = {
     });
     return count === 1;
   },
+  /** The cashier saw (or didn't see) the card transfer arrive. */
+  setTransferred: (id, paid) =>
+    prisma.order.update({
+      where: { id, payment: 'karta' },
+      data: { paidAt: paid ? new Date() : null },
+    }),
   latest: () =>
     prisma.order.findMany({
       include: { user: { select: { name: true, phone: true } } },

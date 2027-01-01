@@ -41,4 +41,10 @@ test('settings reject bad prices and places', () => {
   assert.throws(() => parseSettings({ deliveryFee: -1 }));
   assert.throws(() => parseSettings({ lat: 41.3 }));
   assert.throws(() => parseSettings({ lat: 141, lon: 69 }));
+  assert.deepEqual(parseSettings({ cardNumber: '1111 2222 3333 4444', cardHolder: ' A B ' }), {
+    cardNumber: '1111222233334444', cardHolder: 'A B',
+  });
+  assert.deepEqual(parseSettings({ cardNumber: '', cardHolder: 'A' }), { cardNumber: '', cardHolder: '' });
+  assert.throws(() => parseSettings({ cardNumber: '1111 2222', cardHolder: 'A' }));
+  assert.throws(() => parseSettings({ cardNumber: '1111222233334444' }));
 });

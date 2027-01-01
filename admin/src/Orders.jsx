@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money } from './api.js';
-import Delivery from './Delivery.jsx';
+import Settings from './Settings.jsx';
 
 const REFRESH_MS = 5000;
 const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 
-const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click' };
+const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga' };
 const km = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
-function Payment({ order }) {
+function Payment({ order, onTransferred }) {
   if (order.payment === 'naqd') return 'Naqd';
   return (
     <>
       {PAYMENTS[order.payment]}{' '}
       <span className={order.paidAt ? 'paid' : 'unpaid'}>{order.paidAt ? "to'langan" : "to'lanmagan"}</span>
+      {order.payment === 'karta' && (
+        <button className="small" onClick={() => onTransferred(!order.paidAt)}>
+          {order.paidAt ? 'Bekor qilish' : "To'landi"}
+        </button>
+      )}
     </>
   );
 }
@@ -24,7 +29,7 @@ function Location({ value }) {
   return <>{value.replace(link, '')}<a href={link} target="_blank" rel="noreferrer">Xaritada</a></>;
 }
 
-export default function Orders() {
+export default function Orders({ isAdmin }) {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
 
@@ -43,9 +48,9 @@ export default function Orders() {
     return () => clearInterval(timer);
   }, [load]);
 
-  const setStatus = async (id, status) => {
+  const change = async (id, changes) => {
     try {
-      await api(`/orders/${id}`, 'PATCH', { status });
+      await api(`/orders/${id}`, 'PATCH', changes);
       await load();
     } catch (e) {
       setError(e.message);
@@ -55,7 +60,7 @@ export default function Orders() {
   return (
     <>
       <h1>Buyurtmalar</h1>
-      <Delivery onPlaced={load} />
+      {isAdmin && <Settings onPlaced={load} />}
       {error && <p className="error" role="alert">{error}</p>}
       {orders?.length === 0 && <p className="muted">Hali buyurtma yo'q. Yangilari shu yerda o'zi paydo bo'ladi.</p>}
       {orders?.length > 0 && (
@@ -78,11 +83,11 @@ export default function Orders() {
                     <b>{money(o.total)}</b>
                     {o.deliveryFee > 0 && <div className="muted">yetkazish {money(o.deliveryFee)}</div>}
                   </td>
-                  <td><Payment order={o} /></td>
+                  <td><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></td>
                   <td>
                     <select
                       className={o.status} value={o.status} aria-label={`№${o.id} holati`}
-                      onChange={(e) => setStatus(o.id, e.target.value)}
+                      onChange={(e) => change(o.id, { status: e.target.value })}
                     >
                       <option value="kutilmoqda">Kutilmoqda</option>
                       <option value="yetkazildi">Yetkazildi</option>

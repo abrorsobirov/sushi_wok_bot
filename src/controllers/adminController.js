@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-  BadRequest, createSession, isAdminPassword, setSession,
+  BadRequest, createCashierSession, createSession, hashPassword, isAdminPassword, isPassword, setSession,
 } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
@@ -8,6 +8,7 @@ import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 
 const MAX_PRICE = 100_000_000;
+const MIN_CASHIER_PASSWORD = 8;
 
 function parseId(value) {
   const id = Number(value);
@@ -45,12 +46,22 @@ export function parseProduct(body) {
 }
 
 export async function login(req, res) {
-  if (!isAdminPassword(req.body?.password)) {
-    await sleep(1000); // Slows down password guessing.
-    return res.status(401).json({ error: "Parol noto'g'ri." });
+  const password = req.body?.password;
+  if (isAdminPassword(password)) {
+    setSession(res, createSession());
+    return res.json({ role: 'admin' });
   }
-  setSession(res, createSession());
-  res.status(204).end();
+  const { cashierHash } = await Settings.get();
+  if (isPassword(password, cashierHash)) {
+    setSession(res, createCashierSession(cashierHash));
+    return res.json({ role: 'cashier' });
+  }
+  await sleep(1000); // Slows down password guessing.
+  res.status(401).json({ error: "Parol noto'g'ri." });
+}
+
+export function whoAmI(req, res) {
+  res.json({ role: req.role });
 }
 
 export function logout(req, res) {
@@ -68,13 +79,16 @@ export async function listOrders(req, res) {
 }
 
 export async function updateOrder(req, res) {
-  const status = req.body?.status;
+  const { status, paid } = req.body ?? {};
+  if (typeof paid === 'boolean') {
+    return res.json(await Order.setTransferred(parseId(req.params.id), paid));
+  }
   if (!['kutilmoqda', 'yetkazildi'].includes(status)) throw new BadRequest("Noto'g'ri holat.");
   res.json(await Order.setStatus(parseId(req.params.id), status));
 }
 
 export function parseSettings(body) {
-  const { deliveryPaid, deliveryFee, lat, lon } = body ?? {};
+  const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder, cashierPassword } = body ?? {};
   const settings = {};
   if (deliveryPaid !== undefined) settings.deliveryPaid = deliveryPaid === true;
   if (deliveryFee !== undefined) settings.deliveryFee = parsePrice(deliveryFee, 'Yetkazish narxi');
@@ -83,11 +97,28 @@ export function parseSettings(body) {
     if (!valid) throw new BadRequest("Joylashuv noto'g'ri.");
     Object.assign(settings, { lat, lon });
   }
+  if (cardNumber !== undefined) {
+    const digits = String(cardNumber).replace(/\s/g, '');
+    if (digits && !/^\d{16}$/.test(digits)) throw new BadRequest("Karta raqami 16 ta raqamdan iborat bo'lishi kerak.");
+    const holder = typeof cardHolder === 'string' ? cardHolder.trim().slice(0, 60) : '';
+    if (digits && !holder) throw new BadRequest('Karta egasining ismini yozing.');
+    Object.assign(settings, { cardNumber: digits, cardHolder: digits && holder });
+  }
+  if (cashierPassword !== undefined) {
+    const password = String(cashierPassword);
+    if (password && password.length < MIN_CASHIER_PASSWORD) {
+      throw new BadRequest(`Kassir paroli kamida ${MIN_CASHIER_PASSWORD} ta belgi bo'lsin.`);
+    }
+    if (isAdminPassword(password)) throw new BadRequest("Kassirga admin parolidan boshqa parol qo'ying.");
+    settings.cashierHash = password && hashPassword(password);
+  }
   return settings;
 }
 
+const forPanel = ({ cashierHash, ...settings }) => ({ ...settings, hasCashier: Boolean(cashierHash) });
+
 export async function getSettings(req, res) {
-  res.json(await Settings.get());
+  res.json(forPanel(await Settings.get()));
 }
 
 export async function updateSettings(req, res) {
@@ -96,7 +127,7 @@ export async function updateSettings(req, res) {
   if (next.deliveryPaid && !next.deliveryFee) {
     throw new BadRequest('Avval yetkazish narxini yozing.');
   }
-  res.json(await Settings.save(changes));
+  res.json(forPanel(await Settings.save(changes)));
 }
 
 export async function listProducts(req, res) {

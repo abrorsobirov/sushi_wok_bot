@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, money, PAYMENTS } from '../api.js';
+import CardNumber from '../components/CardNumber.jsx';
 import { canPayOnline, openInvoice } from '../telegram.js';
 
 const STATUS = { kutilmoqda: 'Kutilmoqda', yetkazildi: 'Yetkazildi' };
@@ -57,7 +58,10 @@ export default function Profile({ data, onRepeat }) {
             <p className="muted">
               {PAYMENTS[order.payment]}{order.payment !== 'naqd' && (unpaid ? ": to'lanmagan" : ": to'langan ✅")}
             </p>
-            {unpaid && canPayOnline && (
+            {unpaid && order.payment === 'karta' && data.card && (
+              <CardNumber card={data.card} total={order.total} />
+            )}
+            {unpaid && order.payment !== 'karta' && canPayOnline && (
               <button className="button wide" onClick={() => pay(order.id)}>
                 {PAYMENTS[order.payment]} orqali to'lash
               </button>

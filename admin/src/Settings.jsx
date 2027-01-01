@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { api, money } from './api.js';
 
-/** Delivery price and the restaurant's place, which distances are measured from. */
-export default function Delivery({ onPlaced }) {
+const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
+const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
+
+/** What only the admin may set: delivery price, card, cashier password, the restaurant's place. */
+export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
   const [fee, setFee] = useState('');
+  const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
+  const [cashier, setCashier] = useState('');
   const [place, setPlace] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
 
   const show = (saved) => {
     setSettings(saved);
+    setCashier('');
     setFee(saved.deliveryFee || '');
+    setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
     setError('');
   };
   useEffect(() => {
@@ -46,6 +53,8 @@ export default function Delivery({ onPlaced }) {
 
   if (!settings) return error && <p className="error" role="alert">{error}</p>;
   const { deliveryPaid, deliveryFee, lat, lon } = settings;
+  const cardChanged =
+    digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
   const typed = Number(fee || 0);
 
   return (
@@ -71,6 +80,45 @@ export default function Delivery({ onPlaced }) {
           {typed !== deliveryFee && <button>Narxni saqlash</button>}
         </form>
       </div>
+      <form
+        className="line"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(card);
+        }}
+      >
+        <span>
+          Karta: <b>{settings.cardNumber ? "mijozga ko'rinadi" : "yo'q"}</b>
+        </span>
+        <input
+          inputMode="numeric" placeholder="0000 0000 0000 0000" aria-label="Karta raqami" autoComplete="off"
+          value={card.cardNumber} onChange={(e) => setCard({ ...card, cardNumber: groups(e.target.value) })}
+        />
+        <input
+          placeholder="Karta egasi" aria-label="Karta egasi" autoComplete="off" maxLength={60}
+          value={card.cardHolder} onChange={(e) => setCard({ ...card, cardHolder: e.target.value })}
+        />
+        {cardChanged && <button>Kartani saqlash</button>}
+      </form>
+      <form
+        className="line"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save({ cashierPassword: cashier });
+        }}
+      >
+        <span>
+          Kassir paroli: <b>{settings.hasCashier ? "qo'yilgan" : "yo'q"}</b>
+        </span>
+        <input
+          type="password" placeholder="Yangi parol" aria-label="Kassir uchun yangi parol"
+          autoComplete="new-password" value={cashier} onChange={(e) => setCashier(e.target.value)}
+        />
+        {cashier && <button>Parolni saqlash</button>}
+        {settings.hasCashier && !cashier && (
+          <button type="button" onClick={() => save({ cashierPassword: '' })}>Kassirni chiqarish</button>
+        )}
+      </form>
       <div className="line">
         {lat === null ? (
           <span>Restoran joyi belgilanmagan, shuning uchun masofa ko'rinmaydi.</span>

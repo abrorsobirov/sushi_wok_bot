@@ -15,6 +15,7 @@ enum PaymentMethod {
   naqd
   payme
   click
+  karta
 }
 
 model User {
@@ -63,4 +64,9 @@ model Settings {
   deliveryFee  Int     @default(0)
   lat          Float?
   lon          Float?
+  /// Customers may transfer money to this card. Empty: not offered.
+  cardNumber   String  @default("")
+  cardHolder   String  @default("")
+  /// Empty: the cashier can't sign in.
+  cashierHash  String  @default("")
 }

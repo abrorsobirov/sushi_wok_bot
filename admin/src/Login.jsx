@@ -11,8 +11,8 @@ export default function Login({ onDone }) {
     setBusy(true);
     setError('');
     try {
-      await api('/login', 'POST', { password });
-      onDone();
+      const { role } = await api('/login', 'POST', { password });
+      onDone(role);
     } catch (e) {
       setError(e.message);
       setBusy(false);

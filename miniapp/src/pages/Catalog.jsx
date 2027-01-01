@@ -4,6 +4,9 @@ import { Dish, DishList, isDrinks } from '../components/Dish.jsx';
 
 const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '');
 
+// Dishes with several sizes make tall cards: together in a row they leave no empty cards beside them.
+const tallFirst = (items) => [...items].sort((a, b) => (b.options.length > 1) - (a.options.length > 1));
+
 export default function Catalog({ dishes, cart, onOpen, onAdd }) {
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState(null);
@@ -61,7 +64,7 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
             <DishList dishes={items} cart={cart} onAdd={onAdd} />
           ) : (
             <div className="grid">
-              {items.map((d) => <Dish key={d.key} dish={d} cart={cart} onOpen={onOpen} onAdd={onAdd} />)}
+              {tallFirst(items).map((d) => <Dish key={d.key} dish={d} cart={cart} onOpen={onOpen} onAdd={onAdd} />)}
             </div>
           )}
         </section>

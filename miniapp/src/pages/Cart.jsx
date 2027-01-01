@@ -1,23 +1,28 @@
 import { useState } from 'react';
-import { api, money } from '../api.js';
-import { askLocation, askPhone, canAskLocation, canAskPhone, telegram } from '../telegram.js';
+import { api, money, PAYMENTS } from '../api.js';
+import {
+  askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
+} from '../telegram.js';
+import Picker from '../components/Picker.jsx';
 
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
   const [point, setPoint] = useState(null);
+  const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
-  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, 0);
+  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, data.deliveryFee);
+  const methods = ['naqd', ...(canPayOnline ? data.payments : [])];
 
   if (!lines.length) {
     return (
       <div className="center">
         <p>Savatcha bo'sh.</p>
-        <button className="button" onClick={onBrowse}>Katalogni ochish</button>
+        <button className="button" onClick={onBrowse}>Menyuni ko'rish</button>
       </div>
     );
   }
@@ -38,9 +43,10 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      await api('/orders', { items, phone, address, ...point });
+      const order = await api('/orders', { items, phone, address, payment, total, ...point });
+      if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
-      telegram?.close();
+      if (!order.invoiceUrl) telegram?.close();
     } catch (e) {
       setError(e.message);
       setSending(false);
@@ -54,14 +60,10 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         <div className="line" key={p.id}>
           <img src={p.imageUrl} alt="" />
           <div>
-            <h2>{p.name}</h2>
-            <p>{money(p.newPrice * p.qty)}</p>
+            <h3>{p.name}</h3>
+            <p>{p.size && `${p.size}, `}{money(p.newPrice * p.qty)}</p>
           </div>
-          <div className="stepper">
-            <button type="button" aria-label={`${p.name}: kamaytirish`} onClick={() => onChange(p.id, -1)}>−</button>
-            <b>{p.qty}</b>
-            <button type="button" aria-label={`${p.name}: ko'paytirish`} onClick={() => onChange(p.id, 1)}>+</button>
-          </div>
+          <Picker product={p} qty={p.qty} onAdd={onChange} />
         </div>
       ))}
 
@@ -103,6 +105,24 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         </button>
       )}
 
+      {methods.length > 1 && (
+        <fieldset className="pay">
+          <legend>To'lov turi</legend>
+          {methods.map((id) => (
+            <label key={id}>
+              <input
+                type="radio" name="payment" value={id}
+                checked={payment === id} onChange={() => setPayment(id)}
+              />
+              {PAYMENTS[id]}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      <p className="total delivery">
+        Yetkazib berish <b>{data.deliveryFee ? money(data.deliveryFee) : 'Bepul'}</b>
+      </p>
       <p className="total">Jami <b>{money(total)}</b></p>
       {error && (
         <p className="error" role="alert">
@@ -110,7 +130,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         </p>
       )}
       <button className="button wide" disabled={sending}>
-        {sending ? 'Yuborilmoqda…' : 'Buyurtmani tasdiqlash'}
+        {sending ? 'Yuborilmoqda…' : payment === 'naqd' ? 'Buyurtmani tasdiqlash' : `${PAYMENTS[payment]} orqali to'lash`}
       </button>
     </form>
   );

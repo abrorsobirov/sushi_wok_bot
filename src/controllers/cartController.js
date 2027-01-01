@@ -2,8 +2,10 @@ import config from '../config/default.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
+import { deliveryFee, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { confirmOrder } from './botController.js';
+import { invoiceLink } from './paymentController.js';
 
 export async function getMe(req, res) {
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name });
@@ -11,9 +13,14 @@ export async function getMe(req, res) {
 }
 
 export async function getProducts(req, res) {
-  const products = await Product.all();
+  const [products, settings] = await Promise.all([Product.all(), Settings.get()]);
   const upsell = products.find((p) => p.name === config.upsellName);
-  res.json({ products, upsellId: upsell?.id ?? null });
+  res.json({
+    products,
+    upsellId: upsell?.id ?? null,
+    deliveryFee: deliveryFee(settings),
+    payments: Object.keys(config.paymentTokens),
+  });
 }
 
 export async function getOrders(req, res) {
@@ -21,7 +28,7 @@ export async function getOrders(req, res) {
 }
 
 export function parseOrder(body) {
-  const { items, phone, address, lat, lon } = body ?? {};
+  const { items, phone, address, lat, lon, payment = 'naqd' } = body ?? {};
   if (!Array.isArray(items) || !items.length || items.length > 50) {
     throw new BadRequest("Savatcha bo'sh.");
   }
@@ -33,6 +40,9 @@ export function parseOrder(body) {
     }
     quantities.set(item.id, item.qty);
   }
+  if (payment !== 'naqd' && !Object.hasOwn(config.paymentTokens, payment)) {
+    throw new BadRequest("Bu to'lov turi hozir ishlamayapti. Naqd to'lovni tanlang.");
+  }
   const digits = String(phone ?? '').replace(/\D/g, '');
   if (digits.length < 9 || digits.length > 15) {
     throw new BadRequest("Telefon raqamini to'liq yozing, masalan +998901234567.");
@@ -41,22 +51,39 @@ export function parseOrder(body) {
   const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
   if (!text && !hasPoint) throw new BadRequest('Manzilni yozing.');
   const point = hasPoint ? `https://maps.google.com/?q=${lat},${lon}` : '';
-  return { quantities, phone: `+${digits}`, location: [text, point].filter(Boolean).join(' ') };
+  return { quantities, payment, phone: `+${digits}`, location: [text, point].filter(Boolean).join(' ') };
 }
 
 export async function createOrder(req, res) {
-  const { quantities, phone, location } = parseOrder(req.body);
+  const { quantities, payment, phone, location } = parseOrder(req.body);
   // Prices always come from the database, never from the app.
-  const products = await Product.byIds([...quantities.keys()]);
+  const [products, settings] = await Promise.all([
+    Product.byIds([...quantities.keys()]), Settings.get(),
+  ]);
   if (products.length !== quantities.size) {
     throw new BadRequest("Ba'zi taomlar endi menyuda yo'q. Savatchani yangilang.");
   }
   const items = products.map((p) => ({
-    id: p.id, name: p.name, price: p.newPrice, qty: quantities.get(p.id),
+    id: p.id, name: [p.name, p.size].filter(Boolean).join(', '), price: p.newPrice, qty: quantities.get(p.id),
   }));
-  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const fee = deliveryFee(settings);
+  const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
+  // The customer must never pay a sum other than the one they saw.
+  if (req.body.total !== total) {
+    throw new BadRequest("Narxlar o'zgardi. Menyuni yangilab, jami summani tekshiring.");
+  }
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, phone });
-  const order = await Order.create({ userId: user.id, items, total, location });
-  await confirmOrder(req.telegramUser.id);
-  res.status(201).json(order);
+  const order = await Order.create({
+    userId: user.id, items, total, location, payment, deliveryFee: fee,
+  });
+  if (payment === 'naqd') {
+    await confirmOrder(req.telegramUser.id);
+    return res.status(201).json({ id: order.id });
+  }
+  try {
+    res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order) });
+  } catch (error) {
+    await Order.remove(order.id);
+    throw error;
+  }
 }

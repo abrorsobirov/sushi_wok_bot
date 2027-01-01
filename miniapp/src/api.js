@@ -22,7 +22,32 @@ export async function api(path, body) {
   return data;
 }
 
-export const money = (n) => `${String(n).replace(/\B(?=(\d{3})+$)/g, ' ')} so'm`;
+export const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click' };
+
+const digits = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+export const money = (n) => `${digits(n)} so'm`;
+/** A price without the currency, as in the printed menu. */
+export const price = digits;
+
+/** Gathers the sizes of each dish: [{ key, name, category, options: [product, …] }, …]. */
+export function toDishes(products) {
+  const dishes = new Map();
+  for (const p of products) {
+    const key = `${p.category}|${p.name}`;
+    if (!dishes.has(key)) dishes.set(key, { ...p, key, options: [] });
+    dishes.get(key).options.push(p);
+  }
+  return [...dishes.values()];
+}
+
+/** [[category, dishes], …] in menu order. */
+export function toSections(dishes) {
+  const sections = new Map();
+  for (const d of dishes) sections.set(d.category, [...(sections.get(d.category) ?? []), d]);
+  return [...sections];
+}
+
+export const sectionId = (category) => `bolim-${category.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 
 export const ingredients = (product) =>
   product.description.split(',').map((s) => s.trim()).filter(Boolean);

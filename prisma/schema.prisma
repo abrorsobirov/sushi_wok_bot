@@ -11,6 +11,12 @@ enum OrderStatus {
   yetkazildi
 }
 
+enum PaymentMethod {
+  naqd
+  payme
+  click
+}
+
 model User {
   id         Int      @id @default(autoincrement())
   telegramId BigInt   @unique
@@ -24,6 +30,8 @@ model Product {
   id          Int    @id @default(autoincrement())
   imageUrl    String
   name        String
+  /// Such as "38 sm" or "8 dona". Products with the same name and category are sizes of one dish.
+  size        String @default("")
   description String
   oldPrice    Int?
   newPrice    Int
@@ -35,10 +43,24 @@ model Order {
   userId    Int
   user      User        @relation(fields: [userId], references: [id])
   items     Json
-  total     Int
+  total     Int // Includes deliveryFee.
   location  String
   status    OrderStatus @default(kutilmoqda)
   createdAt DateTime    @default(now())
 
+  deliveryFee Int           @default(0)
+  payment     PaymentMethod @default(naqd)
+  paidAt      DateTime?
+  paymentId   String? // Needed by Payme or Click to refund.
+
   @@index([userId])
+}
+
+/// One row, id 1.
+model Settings {
+  id           Int     @id @default(1)
+  deliveryPaid Boolean @default(false)
+  deliveryFee  Int     @default(0)
+  lat          Float?
+  lon          Float?
 }

@@ -22,11 +22,16 @@ const config = {
   miniAppUrl: env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`
     : (env.MINI_APP_URL?.trim() ?? ''),
+  // Tokens from BotFather > Bot Settings > Payments. A method without a token is not offered.
+  paymentTokens: Object.fromEntries(
+    Object.entries({ payme: env.PAYME_TOKEN?.trim(), click: env.CLICK_TOKEN?.trim() })
+      .filter(([, token]) => token),
+  ),
   databaseUrl: env.DATABASE_URL?.trim() ?? '',
   migrationUrl: env.DATABASE_URL_UNPOOLED?.trim() || env.DATABASE_URL?.trim() || '',
   port: Number(env.PORT) || 3000,
   // Offered with a switch in the cart, if the menu has a product with this name.
-  upsellName: 'Kola',
+  upsellName: 'Coca-Cola',
 };
 
 export default config;

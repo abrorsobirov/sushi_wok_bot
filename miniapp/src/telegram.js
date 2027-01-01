@@ -5,8 +5,8 @@ export function initTelegram() {
   telegram.ready();
   telegram.expand();
   if (telegram.isVersionAtLeast('6.1')) {
-    telegram.setHeaderColor('#0a0203');
-    telegram.setBackgroundColor('#0a0203');
+    telegram.setHeaderColor('#111216');
+    telegram.setBackgroundColor('#111216');
   }
   if (telegram.isVersionAtLeast('7.7')) telegram.disableVerticalSwipes();
 }
@@ -37,6 +37,21 @@ export function askLocation() {
     else manager.init(read);
   });
 }
+
+// Gives Telegram a moment to tell the server about the payment before orders are read again.
+const PAID_DELAY_MS = 1500;
+
+/** Opens Telegram's payment window. Resolves once it closes, whether or not it was paid. */
+export function openInvoice(url) {
+  return new Promise((resolve) => {
+    telegram.openInvoice(url, (status) => {
+      if (status === 'paid') setTimeout(resolve, PAID_DELAY_MS);
+      else resolve();
+    });
+  });
+}
+
+export const canPayOnline = Boolean(telegram?.isVersionAtLeast('6.1'));
 
 export const tapFeedback = () => {
   if (telegram?.isVersionAtLeast('6.1')) telegram.HapticFeedback.impactOccurred('light');

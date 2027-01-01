@@ -1,32 +1,71 @@
-import { useState } from 'react';
-import DishCard from '../components/DishCard.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { sectionId, toSections } from '../api.js';
+import { Dish, DishList, sharePhoto } from '../components/Dish.jsx';
 
-export default function Catalog({ products, cart, onOpen, onAdd }) {
-  const [category, setCategory] = useState(null);
-  const categories = [...new Set(products.map((p) => p.category))];
-  const shown = category ? products.filter((p) => p.category === category) : products;
+const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '');
+
+export default function Catalog({ dishes, cart, onOpen, onAdd }) {
+  const [query, setQuery] = useState('');
+  const [current, setCurrent] = useState(null);
+  const chips = useRef(null);
+
+  const wanted = plain(query.trim());
+  const found = wanted
+    ? dishes.filter((d) => plain(`${d.name} ${d.category} ${d.description}`).includes(wanted))
+    : dishes;
+  const sections = toSections(found);
+  const names = sections.map(([name]) => name).join('|');
+
+  // Marks the section that is being read.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.find((e) => e.isIntersecting);
+        if (shown) setCurrent(shown.target.id);
+      },
+      { rootMargin: '-25% 0px -74% 0px' },
+    );
+    document.querySelectorAll('.section').forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [names]);
+
+  useEffect(() => {
+    const chip = chips.current.querySelector('.on');
+    if (chip) chips.current.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
+  }, [current]);
 
   return (
     <div className="catalog">
-      <h1>Katalog</h1>
-      <div className="chips">
-        {[null, ...categories].map((name) => (
+      <h1>Menyu</h1>
+      <input
+        type="search" className="search" placeholder="Taom yoki masalliq qidirish" aria-label="Qidirish"
+        value={query} onChange={(e) => setQuery(e.target.value)}
+      />
+      <div className="chips" ref={chips}>
+        {sections.map(([name]) => (
           <button
-            key={name ?? 'all'}
-            className={name === category ? 'on' : ''}
-            aria-pressed={name === category}
-            onClick={() => setCategory(name)}
+            key={name} className={sectionId(name) === current ? 'on' : ''}
+            onClick={() => document.getElementById(sectionId(name)).scrollIntoView()}
           >
-            {name ?? 'Hammasi'}
+            {name}
           </button>
         ))}
       </div>
-      {!shown.length && <p className="empty">Menyu hozircha bo'sh.</p>}
-      <div className="grid">
-        {shown.map((p) => (
-          <DishCard key={p.id} product={p} qty={cart[p.id]} onOpen={onOpen} onAdd={onAdd} />
-        ))}
-      </div>
+      {!sections.length && (
+        <p className="empty">{wanted ? "Bunday taom topilmadi. Boshqa so'z yozib ko'ring." : "Menyu hozircha bo'sh."}</p>
+      )}
+      {sections.map(([name, items]) => (
+        <section className="section" key={name} id={sectionId(name)}>
+          <h2>{name}</h2>
+          {sharePhoto(items) ? (
+            <DishList dishes={items} cart={cart} onAdd={onAdd} />
+          ) : (
+            <div className="grid">
+              {items.map((d) => <Dish key={d.key} dish={d} cart={cart} onOpen={onOpen} onAdd={onAdd} />)}
+            </div>
+          )}
+        </section>
+      ))}
     </div>
   );
 }

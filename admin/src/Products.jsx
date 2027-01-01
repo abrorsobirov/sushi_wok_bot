@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, money } from './api.js';
 
-const EMPTY = { name: '', category: '', description: '', imageUrl: '', oldPrice: '', newPrice: '' };
+const EMPTY = { name: '', size: '', category: '', description: '', imageUrl: '', oldPrice: '', newPrice: '' };
 
 function ProductForm({ product, categories, onClose, onSaved }) {
   const [form, setForm] = useState({ ...product, oldPrice: product.oldPrice ?? '' });
@@ -40,13 +40,17 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         <h2>{product.id ? 'Mahsulotni tahrirlash' : "Yangi mahsulot"}</h2>
         <label>Nomi<input required maxLength={80} {...field('name')} /></label>
         <label>
+          O'lchami (ixtiyoriy, masalan 38 sm yoki 8 dona)
+          <input maxLength={20} {...field('size')} />
+        </label>
+        <label>
           Kategoriya
           <input required maxLength={40} list="categories" {...field('category')} />
           <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </label>
         <label>
-          Tarkibi (vergul bilan ajrating)
-          <textarea required rows={3} maxLength={500} {...field('description')} />
+          Tarkibi (ixtiyoriy, vergul bilan ajrating)
+          <textarea rows={3} maxLength={500} {...field('description')} />
         </label>
         <label>Rasm manzili (https://…)<input required maxLength={1000} {...field('imageUrl')} /></label>
         <div className="row">
@@ -108,8 +112,8 @@ export default function Products() {
             <tbody>
               {products.map((p) => (
                 <tr key={p.id}>
-                  <td><img src={p.imageUrl} alt="" /></td>
-                  <td><b>{p.name}</b></td>
+                  <td><img src={p.imageUrl} alt="" loading="lazy" /></td>
+                  <td><b>{p.name}</b>{p.size && <div className="muted">{p.size}</div>}</td>
                   <td>{p.category}</td>
                   <td className="muted">{p.description}</td>
                   <td className="nowrap">{p.oldPrice != null && <s>{money(p.oldPrice)}</s>}</td>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
-  createProduct, deleteProduct, listOrders, listProducts, login, logout, updateOrder, updateProduct,
+  createProduct, deleteProduct, getSettings, listOrders, listProducts, login, logout, updateOrder,
+  updateProduct, updateSettings,
 } from '../controllers/adminController.js';
 import { adminAuth } from '../middlewares/auth.middleware.js';
 
@@ -10,6 +11,8 @@ export const adminRoutes = Router()
   .use(adminAuth)
   .get('/orders', listOrders)
   .patch('/orders/:id', updateOrder)
+  .get('/settings', getSettings)
+  .patch('/settings', updateSettings)
   .get('/products', listProducts)
   .post('/products', createProduct)
   .put('/products/:id', updateProduct)

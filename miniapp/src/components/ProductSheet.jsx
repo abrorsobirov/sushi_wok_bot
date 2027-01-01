@@ -1,7 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ingredients, money } from '../api.js';
+import Icon from './Icon.jsx';
+import Options from './Options.jsx';
+import Picker from './Picker.jsx';
 
-export default function ProductSheet({ product, onClose, onAdd }) {
+export default function ProductSheet({ dish, cart, onClose, onAdd }) {
+  const [chosen, setChosen] = useState(dish.options[0]);
+  const qty = cart[chosen.id] ?? 0;
+
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.body.style.overflow = 'hidden';
@@ -15,23 +21,29 @@ export default function ProductSheet({ product, onClose, onAdd }) {
   return (
     <div className="overlay" onClick={onClose}>
       <section
-        className="sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-label={product.name}
+        className="sheet" role="dialog" aria-modal="true" aria-label={dish.name}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="close" aria-label="Yopish" onClick={onClose}>✕</button>
+        <button className="close" aria-label="Yopish" onClick={onClose}><Icon name="close" /></button>
         <div className="sheet-body">
-          <img src={product.imageUrl} alt="" />
-          <h2>{product.name}</h2>
-          <h3>Tarkibi</h3>
-          <ul>{ingredients(product).map((name) => <li key={name}>{name}</li>)}</ul>
+          <img src={dish.imageUrl} alt="" width="640" height="480" />
+          <h2>{dish.name}</h2>
+          <Options dish={dish} chosen={chosen} cart={cart} onChoose={setChosen} />
+          {dish.description && (
+            <ul>{ingredients(dish).map((name) => <li key={name}>{name}</li>)}</ul>
+          )}
         </div>
         <div className="sheet-action">
-          <button className="button wide" onClick={onAdd}>
-            Savatchaga qo'shish — {money(product.newPrice)}
-          </button>
+          {qty ? (
+            <>
+              <Picker product={chosen} qty={qty} onAdd={onAdd} />
+              <button className="button" onClick={onClose}>Tayyor, {money(chosen.newPrice * qty)}</button>
+            </>
+          ) : (
+            <button className="button wide" onClick={() => onAdd(chosen.id)}>
+              Qo'shish, {money(chosen.newPrice)}
+            </button>
+          )}
         </div>
       </section>
     </div>

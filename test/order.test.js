@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+process.env.BOT_TOKEN = '1:test';
+process.env.DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x';
+process.env.PAYME_TOKEN = 'test';
+process.env.CLICK_TOKEN = '';
+const { parseSettings } = await import('../src/controllers/adminController.js');
+const { parseOrder } = await import('../src/controllers/cartController.js');
+const { paymentProblem } = await import('../src/controllers/paymentController.js');
+const { distanceKm, pointOf } = await import('../src/utils/distance.js');
+
+test('distance is measured from the point in the order', () => {
+  const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5', lat: 41.3, lon: 69.2 };
+  const point = pointOf(parseOrder(body).location);
+  assert.deepEqual(point, { lat: 41.3, lon: 69.2 });
+  // One degree of latitude is about 111 km.
+  assert.ok(Math.abs(distanceKm({ lat: 42.3, lon: 69.2 }, point) - 111.2) < 0.1);
+  assert.equal(pointOf('Navoiy 5'), null);
+});
+
+test('only payment methods with a token are accepted', () => {
+  const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5' };
+  assert.equal(parseOrder(body).payment, 'naqd');
+  assert.equal(parseOrder({ ...body, payment: 'payme' }).payment, 'payme');
+  assert.throws(() => parseOrder({ ...body, payment: 'click' }));
+  assert.throws(() => parseOrder({ ...body, payment: 'toString' }));
+});
+
+test('a payment must match an unpaid order', () => {
+  const paid = { currency: 'UZS', total_amount: 6500000 };
+  assert.equal(paymentProblem({ total: 65000, paidAt: null }, paid), null);
+  assert.ok(paymentProblem(null, paid));
+  assert.ok(paymentProblem({ total: 65000, paidAt: new Date() }, paid));
+  assert.ok(paymentProblem({ total: 70000, paidAt: null }, paid));
+});
+
+test('settings reject bad prices and places', () => {
+  assert.deepEqual(parseSettings({ deliveryPaid: false }), { deliveryPaid: false });
+  assert.deepEqual(parseSettings({ lat: 41.3, lon: 69.2 }), { lat: 41.3, lon: 69.2 });
+  assert.throws(() => parseSettings({ deliveryFee: -1 }));
+  assert.throws(() => parseSettings({ lat: 41.3 }));
+  assert.throws(() => parseSettings({ lat: 141, lon: 69 }));
+});

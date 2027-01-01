@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, money } from '../api.js';
+import { api, money, PAYMENTS } from '../api.js';
+import { canPayOnline, openInvoice } from '../telegram.js';
 
 const STATUS = { kutilmoqda: 'Kutilmoqda', yetkazildi: 'Yetkazildi' };
 const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
@@ -14,13 +15,25 @@ export default function Profile({ data, onRepeat }) {
   }, []);
   useEffect(load, [load]);
 
+  const pay = async (id) => {
+    setError('');
+    try {
+      const { invoiceUrl } = await api(`/orders/${id}/pay`, {});
+      await openInvoice(invoiceUrl);
+      load();
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
   const onMenu = new Set(data.products.map((p) => p.id));
 
   return (
     <>
-      <h1>{data.me.name}</h1>
+      <h1>Profil</h1>
+      <p><b>{data.me.name}</b></p>
       {data.me.phone && <p className="muted">{data.me.phone}</p>}
-      <h2 className="section">📜 Mening buyurtmalarim</h2>
+      <h2>Mening buyurtmalarim</h2>
       {error && (
         <p className="error" role="alert">
           {error} <button className="link" onClick={load}>Qayta urinish</button>
@@ -29,6 +42,7 @@ export default function Profile({ data, onRepeat }) {
       {!orders && !error && <div className="spinner" aria-label="Yuklanmoqda" />}
       {orders?.length === 0 && <p className="empty">Hali buyurtma yo'q.</p>}
       {orders?.map((order) => {
+        const unpaid = order.payment !== 'naqd' && !order.paidAt;
         const available = order.items.filter((i) => onMenu.has(i.id));
         return (
           <article className="order" key={order.id}>
@@ -38,7 +52,16 @@ export default function Profile({ data, onRepeat }) {
             </p>
             <p className="muted">{date.format(new Date(order.createdAt))}</p>
             <ul>{order.items.map((i) => <li key={i.id}>{i.name} × {i.qty}</li>)}</ul>
+            {order.deliveryFee > 0 && <p className="muted">Yetkazib berish: {money(order.deliveryFee)}</p>}
             <p className="total">Jami <b>{money(order.total)}</b></p>
+            <p className="muted">
+              {PAYMENTS[order.payment]}{order.payment !== 'naqd' && (unpaid ? ": to'lanmagan" : ": to'langan ✅")}
+            </p>
+            {unpaid && canPayOnline && (
+              <button className="button wide" onClick={() => pay(order.id)}>
+                {PAYMENTS[order.payment]} orqali to'lash
+              </button>
+            )}
             <button
               className="button light wide" disabled={!available.length}
               onClick={() => onRepeat(available)}

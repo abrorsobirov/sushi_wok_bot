@@ -36,25 +36,23 @@ export function Dish({ dish, cart, onOpen, onAdd }) {
   );
 }
 
-/** Drinks share one photo, so they are a list beside it. */
+/** Drinks are compact rows: a small photo level with the name and price. */
 export function DishList({ dishes, cart, onAdd }) {
   return (
-    <div className="list">
-      <img src={dishes[0].imageUrl} alt="" width="640" height="480" loading="lazy" />
-      <ul>
-        {dishes.flatMap((d) => d.options).map((p) => (
-          <li key={p.id}>
-            <div>
-              <p>{p.name}{p.size && <span>, {p.size}</span>}</p>
-              <b className="pill">{price(p.newPrice)}</b>
-            </div>
-            <Picker product={p} qty={cart[p.id]} onAdd={onAdd} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="list">
+      {dishes.flatMap((d) => d.options).map((p) => (
+        <li key={p.id}>
+          <img src={p.imageUrl} alt="" width="640" height="480" loading="lazy" />
+          <div>
+            <p>{p.name}{p.size && <span>, {p.size}</span>}</p>
+            <b className="pill">{price(p.newPrice)}</b>
+          </div>
+          <Picker product={p} qty={cart[p.id]} onAdd={onAdd} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export const sharePhoto = (dishes) =>
-  dishes.length > 1 && dishes.every((d) => d.imageUrl === dishes[0].imageUrl);
+const DRINKS = new Set(['Choylar', 'Limonadlar', 'Kokteyllar', 'Grafinda moxito', 'Gazli ichimlik va sharbat']);
+export const isDrinks = (category) => DRINKS.has(category);

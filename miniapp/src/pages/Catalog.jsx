@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { sectionId, toSections } from '../api.js';
-import { Dish, DishList, sharePhoto } from '../components/Dish.jsx';
+import { Dish, DishList, isDrinks } from '../components/Dish.jsx';
 
 const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '');
 
@@ -57,7 +57,7 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
       {sections.map(([name, items]) => (
         <section className="section" key={name} id={sectionId(name)}>
           <h2>{name}</h2>
-          {sharePhoto(items) ? (
+          {isDrinks(name) ? (
             <DishList dishes={items} cart={cart} onAdd={onAdd} />
           ) : (
             <div className="grid">

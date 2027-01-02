@@ -19,3 +19,6 @@ export function deliveryType({ deliveryPaid, lat }) {
   if (!deliveryPaid) return 'bepul';
   return lat === null ? 'kassir' : 'km';
 }
+
+/** Delivery is paid, but this order's distance wasn't known, so the cashier has to tell the price. */
+export const feeMissing = (order, settings) => settings.deliveryPaid && !order.deliveryFee;

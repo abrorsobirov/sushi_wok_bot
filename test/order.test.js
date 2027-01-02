@@ -156,19 +156,28 @@ test('delivery costs 6 000 a km from the restaurant', () => {
   assert.deepEqual(quoteDelivery(settings, north(3.42)), { km: 3.4, fee: 20400 });
   assert.deepEqual(quoteDelivery(settings, north(0.3)), { km: 0.3, fee: 6000 });
   assert.throws(() => quoteDelivery(settings, north(21)), /uzoq/);
-  assert.throws(() => quoteDelivery(settings, null), /joylashuv/);
+  assert.deepEqual(quoteDelivery(settings, null), { km: null, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, north(3)), { km: 3, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, null), { km: null, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, lat: null }, null), { km: null, fee: 0 });
 });
 
-test('an order for someone else needs their phone', async () => {
-  const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5' };
-  assert.equal(parseOrder(body).recipientPhone, '');
-  const gift = parseOrder({ ...body, recipient: { name: ' Vali ', phone: '+998 91 111 22 33' } });
-  assert.deepEqual([gift.recipientName, gift.recipientPhone], ['Vali', '+998911112233']);
-  assert.throws(() => parseOrder({ ...body, recipient: { name: 'Vali', phone: '12' } }));
-  const { searches } = await import('../src/utils/places.js');
-  assert.deepEqual(searches("Navoiy ko'chasi 5, kv 12"), ["Navoiy ko'chasi 5, kv 12", "Navoiy ko'chasi 5", "Navoiy ko'chasi"]);
-  assert.deepEqual(searches('Eski shahar'), ['Eski shahar']);
+test('only the very house is a place', async () => {
+  const { findPlace, googlePlace, openPlace, searches } = await import('../src/utils/places.js');
+  const google = (type, more) => ({
+    results: [{ formatted_address: "5 Navoiy ko'chasi, Andijon, O'zbekiston", geometry: { location: { lat: 40.77, lng: 72.35 }, location_type: type }, ...more }],
+  });
+  assert.equal(googlePlace(google('ROOFTOP')).name, "5 Navoiy ko'chasi, Andijon");
+  assert.equal(googlePlace(google('GEOMETRIC_CENTER')), null);
+  assert.equal(googlePlace(google('ROOFTOP', { partial_match: true })), null);
+  assert.equal(googlePlace({ results: [] }), null);
+  const open = [{ lat: '40.77', lon: '72.35', address: { house_number: '5', road: 'Navoiy' } }];
+  assert.equal(openPlace(open, 'Navoiy 5').name, 'Navoiy, 5');
+  assert.equal(openPlace(open, 'Навои 5').name, 'Navoiy, 5');
+  assert.equal(openPlace(open, "Bobur ko'chasi 5"), null);
+  assert.equal(openPlace(open, 'Navoiy 15'), null);
+  assert.equal(openPlace([{ lat: '1', lon: '1', address: { road: 'Navoiy' } }], 'Navoiy 5'), null);
+  assert.deepEqual(searches("Navoiy ko'chasi 5, kv 12"), ["Navoiy ko'chasi 5, kv 12", "Navoiy ko'chasi 5"]);
+  assert.deepEqual(searches('ул. Навои 5'), ['navoi 5']);
+  assert.equal(await findPlace("Navoiy ko'chasi", { lat: null }), null);
 });

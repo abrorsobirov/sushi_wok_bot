@@ -52,7 +52,7 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
       if (type === 'kassir') return null;
       return type === 'bepul'
         ? say('🛵 Yetkazib berish hozir bepul.')
-        : say("🛵 Yetkazib berish: 1 km uchun {sum} so'm, eng kami ham shu. Savatchada joyni belgilasangiz, aniq narxi chiqadi.", {
+        : say("🛵 Yetkazib berish: 1 km uchun {sum} so'm, eng kami ham shu. Savatchada manzilni yozsangiz, aniq narxi chiqadi.", {
           sum: spaced(settings.deliveryPerKm),
         });
     }

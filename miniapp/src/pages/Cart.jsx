@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, money, paymentName } from '../api.js';
 import {
   askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
@@ -6,16 +6,16 @@ import {
 import { t } from '../i18n.js';
 import Picker from '../components/Picker.jsx';
 
+const TYPING_MS = 1200;
 const distance = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
   const [comment, setComment] = useState('');
-  const [point, setPoint] = useState(null);
-  const [quote, setQuote] = useState(null);
-  const [map, setMap] = useState(null);
-  const [recipient, setRecipient] = useState(null); // Someone else, if the order is for them.
+  // Where the order goes: null, { searching }, { found, lat, lon, km, fee, … } or { error }.
+  const [place, setPlace] = useState(null);
+  const lookup = useRef(0);
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -23,9 +23,36 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
   const byDistance = data.delivery.type === 'km';
-  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, quote?.fee ?? 0);
+  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, place?.fee ?? 0);
   const methods = ['naqd', ...(data.card ? ['karta'] : []), ...(canPayOnline ? data.payments : [])];
   const online = data.payments.includes(payment);
+
+  const locate = async (where) => {
+    const mine = ++lookup.current;
+    setPlace({ searching: true });
+    let found;
+    try {
+      found = await api('/delivery', where);
+    } catch (e) {
+      found = { error: e.message };
+    }
+    // The customer may have typed on since.
+    if (mine === lookup.current) setPlace({ ...found, isMine: Boolean(where.lat) });
+  };
+  const isMine = place?.isMine ?? false;
+  const measured = byDistance && !isMine;
+  useEffect(() => {
+    if (!measured) return undefined;
+    lookup.current += 1;
+    const text = address.trim();
+    if (text.length < 4) {
+      setPlace(null);
+      return undefined;
+    }
+    setPlace({ searching: true });
+    const timer = setTimeout(() => locate({ text }), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [address, measured]);
 
   if (!lines.length) {
     return (
@@ -39,8 +66,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   const deliveryText = () => {
     if (data.delivery.type === 'bepul') return t('Bepul');
     if (!byDistance) return t('Narxini kassir aytadi');
-    if (quote) return money(quote.fee);
-    return point ? t('Hisoblanmoqda…') : t('Joylashuvni belgilang');
+    if (place?.searching) return '…';
+    if (place?.found) return money(place.fee);
+    return place ? t('Narxini kassir aytadi') : t('Manzilni yozing');
   };
   const fillPhone = async () => {
     const number = await askPhone();
@@ -48,45 +76,18 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   };
   const fillLocation = async () => {
     const found = await askLocation();
-    if (found) await choosePoint(found);
-    else setError(t("Joylashuvni olib bo'lmadi. Xaritadan tanlang."));
-  };
-  const openMap = async () => {
-    try {
-      // The map is heavy, and most customers never open it.
-      const { default: MapPicker } = await import('../components/MapPicker.jsx');
-      setMap({ MapPicker });
-    } catch {
-      setError(t('Xarita ochilmadi. Internetni tekshiring.'));
-    }
-  };
-  const changeRecipient = (isOther) => {
-    setRecipient(isOther ? { name: '', phone: '' } : null);
-    // The place may have been where this customer is.
-    setPoint(null);
-    setQuote(null);
-  };
-  const choosePoint = async (found) => {
-    setMap(null);
-    setError('');
-    setQuote(null);
-    setPoint(found);
-    try {
-      setQuote(await api('/delivery', found));
-    } catch (e) {
-      setPoint(null);
-      setError(e.message);
-    }
+    if (found) await locate(found);
+    else setError(t("Joylashuvni olib bo'lmadi. Manzilni yozing."));
   };
 
   const submit = async (event) => {
     event.preventDefault();
-    if (byDistance && !quote) return setError(t('Joylashuvni belgilang'));
+    if (place?.searching) return; // The total is about to change.
     setSending(true);
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      const order = await api('/orders', { items, phone, address, comment, payment, total, recipient, ...point });
+      const order = await api('/orders', { items, phone, address, comment, payment, total, lat: place?.lat, lon: place?.lon });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
       // A transfer needs the card number, which the next page shows.
@@ -137,61 +138,43 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       {canAskPhone && (
         <button type="button" className="link" onClick={fillPhone}>📱 {t('Raqamni Telegramdan olish')}</button>
       )}
-      <label className="upsell">
-        <span>🎁 {t('Boshqa odamga yetkazilsin')}</span>
-        <input
-          type="checkbox" role="switch" checked={Boolean(recipient)}
-          onChange={(e) => changeRecipient(e.target.checked)}
-        />
-      </label>
-      {recipient && (
-        <>
-          <label className="field">
-            {t('Oluvchining ismi')}
-            <input
-              type="text" autoComplete="off" required maxLength={60}
-              value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            {t('Oluvchining telefoni')}
-            <input
-              type="tel" autoComplete="off" required placeholder="+998901234567"
-              value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })}
-            />
-          </label>
-          <p className="hint">{t("Kuryer shu odamga qo'ng'iroq qiladi. Zakaz haqidagi xabarlar sizga keladi.")}</p>
-        </>
-      )}
       <label className="field">
         {t('Manzil')}
         <input
           type="text" autoComplete="street-address" maxLength={300} required
-          placeholder={t("Ko'cha, uy, xonadon")}
+          placeholder={t("Masalan: Navoiy ko'chasi 5, 12-xonadon")}
           value={address} onChange={(e) => setAddress(e.target.value)}
         />
       </label>
-      <div className="places">
-        {canAskLocation && !recipient && (
-          <button type="button" className="link" onClick={fillLocation}>📍 {t('Joylashuvni yuborish')}</button>
+      <div role="status">
+        {place?.searching && <p className="hint">{t('Manzilni qidiryapmiz…')}</p>}
+        {place?.found && (
+          <p className="hint">
+            ✅ {isMine ? t('Joylashuvingiz olindi') : place.name}
+            {place.km !== null && `: ${t('{km} km', { km: distance.format(place.km) })}`}
+            {place.source && <small translate="no">{place.source}</small>}
+          </p>
         )}
-        <button type="button" className="link" onClick={openMap}>🗺 {t('Manzilni xaritada topish')}</button>
+        {place?.found === false && (
+          <p className="hint">
+            {t("Bu uyni aniq topa olmadik. Ko'cha va uy raqamini tekshiring. Shunday qoldirsangiz, yetkazish narxini kassir aytadi.")}
+          </p>
+        )}
+        {place?.error && <p className="error">{place.error}</p>}
       </div>
-      {point && quote && (
-        <p className="hint" role="status">
-          ✅ {t('Joylashuv olindi')}{quote.km !== null && `: ${t('{km} km', { km: distance.format(quote.km) })}`}
-        </p>
+      {isMine && (
+        <button type="button" className="link" onClick={() => setPlace(null)}>{t("Yozilgan manzil bo'yicha hisoblash")}</button>
       )}
-      {map && (
-        <map.MapPicker
-          address={address} start={point ?? data.delivery.restaurant} onPick={choosePoint} onClose={() => setMap(null)}
-        />
+      {canAskLocation && !isMine && (
+        <button type="button" className="link" onClick={fillLocation}>
+          📍 {t('Men shu yerdaman, joylashuvimni yuborish')}
+        </button>
       )}
 
       <label className="field">
         {t('Kassirga izoh (ixtiyoriy)')}
         <textarea
-          rows={3} maxLength={300} placeholder={t("Masalan: achchiq bo'lmasin, eshik kodi 25")}
+          rows={3} maxLength={300} placeholder={t('Masalan: eshik kodi 25 yoki oluvchining telefoni')}
           value={comment} onChange={(e) => setComment(e.target.value)}
         />
       </label>
@@ -210,13 +193,6 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
           ))}
         </fieldset>
       )}
-      {payment === 'naqd' && recipient && (
-        <p className="hint">
-          {data.card
-            ? t("Naqd pulni oluvchi beradi. O'zingiz to'lasangiz, kartaga o'tkazing.")
-            : t('Naqd pulni oluvchi beradi.')}
-        </p>
-      )}
       {payment === 'karta' && (
         <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
       )}
@@ -233,7 +209,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
           {error} <button type="button" className="link" onClick={onReload}>{t('Menyuni yangilash')}</button>
         </p>
       )}
-      <button className="button wide" disabled={sending}>
+      <button className="button wide" disabled={sending || Boolean(place?.searching || place?.error)}>
         {sending && t('Yuborilmoqda…')}
         {!sending && (online ? t("{name} orqali to'lash", { name: paymentName(payment) }) : t('Buyurtmani tasdiqlash'))}
       </button>

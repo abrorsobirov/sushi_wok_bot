@@ -4,7 +4,7 @@ import {
 } from '../middlewares/auth.middleware.js';
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
-import { deliveryType, Settings } from '../models/Settings.js';
+import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
 
@@ -90,11 +90,11 @@ export function orderText(order, user, settings) {
     '',
     `Jami: ${spaced(order.total)} so'm`,
     order.deliveryFee > 0 && `Shundan yetkazish: ${spaced(order.deliveryFee)} so'm`,
-    deliveryType(settings) === 'kassir' && "❗️ Yetkazish narxi qo'shilmagan: Admin Panel'da restoran joyi belgilanmagan",
+    feeMissing(order, settings) && `❗️ Yetkazish narxi qo'shilmagan: ${settings.lat === null
+      ? "Admin Panel'da restoran joyi belgilanmagan" : "manzil topilmadi, mijozga o'zingiz ayting"}`,
     `To'lov: ${PAYMENTS[order.payment]}${order.payment === 'naqd' ? '' : order.paidAt ? ", to'langan" : order.receiptId ? ', chek keldi' : ", to'lanmagan"}`,
     '',
     `Mijoz: ${user.name}, ${user.phone}`,
-    order.recipientPhone && `🎁 Oluvchi boshqa odam: ${[order.recipientName, order.recipientPhone].filter(Boolean).join(', ')}`,
     `Manzil: ${order.location}`,
     km && `Masofa: ≈ ${km} km`,
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);

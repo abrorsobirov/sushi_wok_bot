@@ -5,7 +5,7 @@ import {
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { Settings } from '../models/Settings.js';
+import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
@@ -70,7 +70,8 @@ export async function listOrders(req, res) {
   res.json(orders.map((order) => {
     const point = pointOf(order.location);
     const km = point && settings.lat !== null ? distanceKm(settings, point) : null;
-    return { ...order, km };
+    // Older orders may be from when delivery was free.
+    return { ...order, km, feeMissing: order.status !== 'yetkazildi' && feeMissing(order, settings) };
   }));
 }
 

@@ -132,11 +132,7 @@ export default function Orders({ isAdmin }) {
                   <td>{o.id}</td>
                   <td className="nowrap">{date.format(new Date(o.createdAt))}</td>
                   <td>{o.user.name}</td>
-                  <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a>
-                    {o.recipientPhone && (
-                      <p className="comment">🎁 {o.recipientName || 'Oluvchi'}<br /><a href={`tel:${o.recipientPhone}`}>{o.recipientPhone}</a></p>
-                    )}
-                  </td>
+                  <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a></td>
                   <td>{o.items.map((i) => <div key={i.id}>{i.name} × {i.qty}</div>)}
                     {o.comment && <p className="comment">💬 {o.comment}</p>}
                   </td>
@@ -144,6 +140,7 @@ export default function Orders({ isAdmin }) {
                   <td className="nowrap">{o.km !== null && <b>≈ {km.format(o.km)} km</b>}</td>
                   <td className="nowrap">
                     <b>{money(o.total)}</b>
+                    {o.feeMissing && <div className="unpaid">+ yetkazish</div>}
                     {o.deliveryFee > 0 && <div className="muted">yetkazish {money(o.deliveryFee)}</div>}
                   </td>
                   <td><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></td>

@@ -27,6 +27,8 @@ const config = {
     Object.entries({ payme: env.PAYME_TOKEN?.trim(), click: env.CLICK_TOKEN?.trim() })
       .filter(([, token]) => token),
   ),
+  // Finds typed addresses. Without it, the free OpenStreetMap does.
+  googleMapsKey: env.GOOGLE_MAPS_KEY?.trim() ?? '',
   databaseUrl: env.DATABASE_URL?.trim() ?? '',
   migrationUrl: env.DATABASE_URL_UNPOOLED?.trim() || env.DATABASE_URL?.trim() || '',
   port: Number(env.PORT) || 3000,

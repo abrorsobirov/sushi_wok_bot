@@ -57,9 +57,6 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
             <p className="muted">{date.format(new Date(order.createdAt))}</p>
             {isActive(order) && <Tracker order={order} />}
             <ul>{order.items.map((i) => <li key={i.id}>{itemName(i)} × {i.qty}</li>)}</ul>
-            {order.recipientPhone && (
-              <p className="muted">{t('Oluvchi: {text}', { text: [order.recipientName, order.recipientPhone].filter(Boolean).join(', ') })}</p>
-            )}
             {order.comment && <p className="muted comment">{t('Izoh: {text}', { text: order.comment })}</p>}
             {order.deliveryFee > 0 && <p className="muted">{t('Yetkazib berish')}: {money(order.deliveryFee)}</p>}
             <p className="total">{t('Jami')} <b>{money(order.total)}</b></p>

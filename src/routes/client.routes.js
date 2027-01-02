@@ -1,5 +1,5 @@
 import express, { Router } from 'express';
-import { createOrder, getDelivery, getMe, getOrders, getProducts, searchPlace, setLanguage } from '../controllers/cartController.js';
+import { createOrder, getDelivery, getMe, getOrders, getProducts, setLanguage } from '../controllers/cartController.js';
 import { payOrder } from '../controllers/paymentController.js';
 import { receiptFromApp } from '../controllers/receiptController.js';
 import { telegramAuth } from '../middlewares/auth.middleware.js';
@@ -10,7 +10,6 @@ export const clientRoutes = Router()
   .post('/me/language', setLanguage)
   .get('/products', getProducts)
   .post('/delivery', getDelivery)
-  .post('/places', searchPlace)
   .get('/orders', getOrders)
   .post('/orders', createOrder)
   .post('/orders/:id/pay', payOrder)

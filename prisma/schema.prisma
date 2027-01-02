@@ -116,3 +116,14 @@ model Cashier {
   /// Their Telegram chat, where new orders are sent.
   chatId       BigInt?
 }
+
+/// Someone typing a staff password in the bot. Passwords themselves are never stored here.
+model BotLogin {
+  telegramId BigInt    @id
+  /// "admin" or "kassir".
+  role       String
+  /// When the bot asked for the password. Empty: it isn't waiting for one.
+  askedAt    DateTime?
+  tries      Int       @default(0)
+  triedAt    DateTime?
+}

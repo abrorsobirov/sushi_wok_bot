@@ -10,6 +10,7 @@ import { t } from '../utils/i18n.js';
 import { paymentLinks } from '../utils/payments.js';
 import { topicOf } from '../utils/questions.js';
 import { stageName, timeText, TIMES } from './deliveryController.js';
+import { loginFromBot } from './loginController.js';
 import { isStaff, staffChats } from './staffController.js';
 
 const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
@@ -181,7 +182,7 @@ async function answer(ctx, topic, options) {
 
 /** Any text a person writes to the bot. */
 export async function chatMessage(ctx) {
-  if (await replyToCustomer(ctx)) return;
+  if (await replyToCustomer(ctx) || await loginFromBot(ctx)) return;
   const { text, message_id } = ctx.msg;
   // The answer quotes the question, so that «Kassirdan so'rash» can pass the question on.
   const options = { reply_parameters: { message_id, allow_sending_without_reply: true } };

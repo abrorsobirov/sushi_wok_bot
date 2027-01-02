@@ -41,6 +41,7 @@ export default function App() {
             <button className={page === 'cashiers' ? 'on' : ''} onClick={() => setPage('cashiers')}>Kassirlar</button>
           </>
         )}
+        <span className="role">Siz: {isAdmin ? 'admin' : 'kassir'}</span>
         <button className="logout" onClick={() => api('/logout', 'POST').then(() => setRole(''), () => {})}>
           Chiqish
         </button>

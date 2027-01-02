@@ -54,7 +54,7 @@ label input, textarea { display: block; width: 100%; margin-top: 4px; padding: 1
 .row { display: flex; gap: 12px; }
 .row label { flex: 1; }
 .end { justify-content: flex-end; }
-.logout { margin-left: auto; }
+.role { margin-left: auto; color: var(--muted); }
 .login { width: min(340px, calc(100vw - 32px)); margin: 14vh auto 0; text-align: center; }
 .login img { width: 96px; height: 94px; }
 .login h1 { margin: 16px 0 20px; }
@@ -80,3 +80,14 @@ label input, textarea { display: block; width: 100%; margin-top: 4px; padding: 1
 .button { padding: 8px 14px; border-radius: 10px; text-decoration: none; }
 @media (max-width: 600px) { nav { flex-wrap: wrap; padding: 8px 12px; gap: 4px; } nav img { margin-right: 4px; } nav button { padding: 8px 10px; } main { padding: 16px 12px; } }
 .write { width: 190px; font-size: 13px; }
+
+.orders .place { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .orders thead { display: none; }
+  .orders table, .orders tbody, .orders tr, .orders td { display: block; }
+  .orders tr { padding: 14px; }
+  .orders td { padding: 0 0 10px; }
+  .orders td:last-child { padding: 0; }
+  .orders .nowrap { white-space: normal; }
+  .orders .stage, .orders .times, .orders .write { width: 100%; max-width: 420px; }
+}

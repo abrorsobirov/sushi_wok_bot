@@ -198,20 +198,18 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         />
       </label>
 
-      {methods.length > 1 && (
-        <fieldset className="pay">
-          <legend>{t("To'lov turi")}</legend>
-          {methods.map((id) => (
-            <label key={id}>
-              <input
-                type="radio" name="payment" value={id}
-                checked={payment === id} onChange={() => setPayment(id)}
-              />
-              {paymentName(id)}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <fieldset className="pay">
+        <legend>{t("To'lov turi")}</legend>
+        {methods.map((id) => (
+          <label key={id}>
+            <input
+              type="radio" name="payment" value={id}
+              checked={payment === id} onChange={() => setPayment(id)}
+            />
+            {paymentName(id)}
+          </label>
+        ))}
+      </fieldset>
       {payment === 'karta' && (
         <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
       )}

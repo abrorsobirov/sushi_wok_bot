@@ -66,7 +66,7 @@ export async function saveContact(ctx) {
 }
 
 const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
-const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{${size}})+$)`, 'g'), ' ');
+const spaced = (number) => String(number).replace(/\B(?=(\d{3})+$)/g, ' ');
 
 /**
  * The order is already saved, so a failed message must not fail the order.
@@ -78,11 +78,15 @@ export async function confirmOrder({ telegramId, language }, transfer) {
   if (transfer) {
     const { order, settings } = transfer;
     const url = paymentLinks(settings)[order.payment];
-    const values = { id: order.id, sum: spaced(order.total, 3) };
+    const values = { id: order.id, sum: spaced(order.total) };
     text += url
       ? `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni {name} orqali to'lang.", { ...values, name: PAYMENT_NAMES[order.payment] })}`
       : `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", values)}`
-        + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`;
+        + `\n${settings.cardNumber}\n${settings.cardHolder}`;
+    // A tap on the number itself copies it in every Telegram app, also where the button doesn't.
+    if (!url) {
+      options.entities = [{ type: 'code', offset: text.lastIndexOf(settings.cardNumber), length: settings.cardNumber.length }];
+    }
     text += `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
     options.reply_markup = url
       ? new InlineKeyboard().url(t(language, "{name} orqali to'lash", { name: PAYMENT_NAMES[order.payment] }), url)

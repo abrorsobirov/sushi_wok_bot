@@ -6,6 +6,7 @@ import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
 
 const MIN_PASSWORD = 8;
@@ -97,6 +98,7 @@ export function orderText(order, user, settings) {
     `Mijoz: ${user.name}, ${user.phone}`,
     `Manzil: ${order.location}`,
     km && `Masofa: ≈ ${km} km`,
+    km && isRoughPlace(order.location) && "❗️ Bu uy xaritada yo'q: masofa va yetkazish narxi ko'chasi bo'yicha, taxminiy.",
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
 

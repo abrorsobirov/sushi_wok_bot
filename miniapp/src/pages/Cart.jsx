@@ -6,7 +6,7 @@ import {
 import { t } from '../i18n.js';
 import Picker from '../components/Picker.jsx';
 
-const TYPING_MS = 1200;
+const TYPING_MS = 400;
 const distance = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
@@ -16,6 +16,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   // Where the order goes: null, { searching }, { found, lat, lon, km, fee, … } or { error }.
   const [place, setPlace] = useState(null);
   const lookup = useRef(0);
+  const addressInput = useRef(null);
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -80,6 +81,11 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     else setError(t("Joylashuvni olib bo'lmadi. Manzilni yozing."));
   };
 
+  const chooseStreet = (name) => {
+    setAddress(`${name} ${place.house}`);
+    addressInput.current.focus();
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     if (place?.searching) return; // The total is about to change.
@@ -87,7 +93,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      const order = await api('/orders', { items, phone, address, comment, payment, total, lat: place?.lat, lon: place?.lon });
+      const order = await api('/orders', { items, phone, address, comment, payment, total, ...(isMine && { lat: place.lat, lon: place.lon }) });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
       // A transfer needs the card number, which the next page shows.
@@ -142,7 +148,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       <label className="field">
         {t('Manzil')}
         <input
-          type="text" autoComplete="street-address" maxLength={300} required
+          ref={addressInput} type="text" autoComplete="street-address" maxLength={300} required
           placeholder={t("Masalan: Navoiy ko'chasi 5, 12-xonadon")}
           value={address} onChange={(e) => setAddress(e.target.value)}
         />
@@ -151,12 +157,23 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         {place?.searching && <p className="hint">{t('Manzilni qidiryapmiz…')}</p>}
         {place?.found && (
           <p className="hint">
-            ✅ {isMine ? t('Joylashuvingiz olindi') : place.name}
+            {place.exact ? '✅' : '≈'} {isMine ? t('Joylashuvingiz olindi') : place.name}
             {place.km !== null && `: ${t('{km} km', { km: distance.format(place.km) })}`}
-            {place.source && <small translate="no">{place.source}</small>}
+            {!place.exact && <small>{t("Bu uy xaritada yo'q, shuning uchun masofa va narx ko'chasi bo'yicha, taxminiy.")}</small>}
+            {!isMine && <small translate="no">© OpenStreetMap contributors</small>}
           </p>
         )}
-        {place?.found === false && (
+        {place?.streets?.length > 0 && (
+          <>
+            <p className="hint">{place.house ? t("Qaysi ko'cha? Keraklisini tanlang.") : t("Ko'changizni tanlang va uy raqamini yozing.")}</p>
+            <div className="streets" translate="no">
+              {place.streets.map((name) => (
+                <button type="button" key={name} onClick={() => chooseStreet(name)}>{name}</button>
+              ))}
+            </div>
+          </>
+        )}
+        {place?.streets?.length === 0 && (
           <p className="hint">
             {t("Bu uyni aniq topa olmadik. Ko'cha va uy raqamini tekshiring. Shunday qoldirsangiz, yetkazish narxini kassir aytadi.")}
           </p>

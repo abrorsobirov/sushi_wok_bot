@@ -162,22 +162,28 @@ test('delivery costs 6 000 a km from the restaurant', () => {
   assert.deepEqual(quoteDelivery({ ...settings, lat: null }, null), { km: null, fee: 0 });
 });
 
-test('only the very house is a place', async () => {
-  const { findPlace, googlePlace, openPlace, searches } = await import('../src/utils/places.js');
-  const google = (type, more) => ({
-    results: [{ formatted_address: "5 Navoiy ko'chasi, Andijon, O'zbekiston", geometry: { location: { lat: 40.77, lng: 72.35 }, location_type: type }, ...more }],
-  });
-  assert.equal(googlePlace(google('ROOFTOP')).name, "5 Navoiy ko'chasi, Andijon");
-  assert.equal(googlePlace(google('GEOMETRIC_CENTER')), null);
-  assert.equal(googlePlace(google('ROOFTOP', { partial_match: true })), null);
-  assert.equal(googlePlace({ results: [] }), null);
-  const open = [{ lat: '40.77', lon: '72.35', address: { house_number: '5', road: 'Navoiy' } }];
-  assert.equal(openPlace(open, 'Navoiy 5').name, 'Navoiy, 5');
-  assert.equal(openPlace(open, 'Навои 5').name, 'Navoiy, 5');
-  assert.equal(openPlace(open, "Bobur ko'chasi 5"), null);
-  assert.equal(openPlace(open, 'Navoiy 15'), null);
-  assert.equal(openPlace([{ lat: '1', lon: '1', address: { road: 'Navoiy' } }], 'Navoiy 5'), null);
-  assert.deepEqual(searches("Navoiy ko'chasi 5, kv 12"), ["Navoiy ko'chasi 5, kv 12", "Navoiy ko'chasi 5"]);
-  assert.deepEqual(searches('ул. Навои 5'), ['navoi 5']);
-  assert.equal(await findPlace("Navoiy ko'chasi", { lat: null }), null);
+test('a typed address is found among the saved streets', async () => {
+  const { findPlace, readStreets } = await import('../src/utils/places.js');
+  const streets = readStreets([
+    { name: "Alisher Navoiy shoh ko‘chasi", houses: [['5', 40.77, 72.358], ['12А', 40.771, 72.3587]], points: [[40.77, 72.358]] },
+    { name: "Alisher Navoiy koʻchasi", houses: [['30-uy', 40.772, 72.359]], points: [] },
+    { name: "Navoiy tor koʻchasi", houses: [], points: [[40.79, 72.33]] },
+    { name: "Bobur shoh koʻchasi", houses: [], points: [[40.74, 72.32], [40.765, 72.34], [40.8, 72.37]] },
+    { name: '4-mikrorayon', houses: [['12', 40.76, 72.37]], points: [] },
+  ]);
+  const find = (text) => findPlace(text, streets);
+  for (const text of ['Navoiy 5', 'ул. Навои 5, кв 12', "Andijon, Alisher Navoiy shoh ko'chasi 5"]) {
+    assert.equal(find(text).place?.lat, 40.77, text);
+    assert.equal(find(text).place.exact, true);
+  }
+  assert.equal(find('Навои 12 а').place.lat, 40.771);
+  assert.equal(find('Navoiy 30').place.lat, 40.772);
+  assert.equal(find('4 мкр 12').place.lat, 40.76);
+  assert.equal(find("Alisher Navoiy 7").place.exact, false);
+  assert.equal(find("Navoiy tor ko'chasi 3").place.lat, 40.79);
+  // Two streets may be meant, or the street is too long to guess.
+  assert.deepEqual(find('Navoiy 300, kv 2'), { place: null, streets: ["Navoiy tor koʻchasi", "Alisher Navoiy shoh ko‘chasi"], house: '300, kv 2' });
+  assert.equal(find('Navo').streets.length, 2);
+  assert.deepEqual(find('Bobur 10'), { place: null, streets: [], house: '' });
+  for (const text of ['Amir Temur 5', '5', '', '12 mikrorayon 4']) assert.equal(find(text).place, null, text);
 });

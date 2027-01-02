@@ -64,20 +64,15 @@ const isPoint = (lat, lon) =>
 
 /**
  * Prices delivery to a shared point or to a typed address.
- * Answers { found: false } if the address isn't known: the order can still be placed.
+ * Answers { found: false, streets, house } if the address isn't known: the order can still be placed.
  */
 export async function getDelivery(req, res) {
   const { lat, lon, text } = req.body ?? {};
   const settings = await Settings.get();
-  let place = isPoint(lat, lon) ? { lat, lon } : null;
-  if (!place && typeof text === 'string') {
-    try {
-      place = await findPlace(text.slice(0, 200), settings);
-    } catch (error) {
-      console.error('Manzil qidirilmadi:', error.message);
-    }
-  }
-  if (!place) return res.json({ found: false });
+  const { place, ...choice } = isPoint(lat, lon)
+    ? { place: { lat, lon, exact: true } }
+    : findPlace(String(text ?? '').trim().slice(0, 300));
+  if (!place) return res.json({ found: false, ...choice });
   res.json({ found: true, ...place, ...quoteDelivery(settings, place) });
 }
 
@@ -108,7 +103,8 @@ export function parseOrder(body) {
   const text = typeof address === 'string' ? address.trim().slice(0, 300) : '';
   const hasPoint = isPoint(lat, lon);
   if (!text && !hasPoint) throw new BadRequest('Manzilni yozing.');
-  const point = hasPoint ? `https://maps.google.com/?q=${lat},${lon}` : '';
+  const place = hasPoint ? { lat, lon } : findPlace(text).place;
+  const point = place ? `https://maps.google.com/?q=${place.lat},${place.lon}` : '';
   return {
     quantities, payment, phone: `+${digits}`,
     location: [text, point].filter(Boolean).join(' '),

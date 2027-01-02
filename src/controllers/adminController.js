@@ -7,6 +7,7 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
 
@@ -71,7 +72,7 @@ export async function listOrders(req, res) {
     const point = pointOf(order.location);
     const km = point && settings.lat !== null ? distanceKm(settings, point) : null;
     // Older orders may be from when delivery was free.
-    return { ...order, km, feeMissing: order.status !== 'yetkazildi' && feeMissing(order, settings) };
+    return { ...order, km, isRough: isRoughPlace(order.location), feeMissing: order.status !== 'yetkazildi' && feeMissing(order, settings) };
   }));
 }
 

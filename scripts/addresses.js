@@ -1,7 +1,7 @@
 // Saves Andijan's streets and houses from OpenStreetMap to src/data/addresses.json.
 // Run it when the map has grown: node scripts/addresses.js
 // The data is © OpenStreetMap contributors, under the ODbL: https://www.openstreetmap.org/copyright
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { distanceKm } from '../src/utils/distance.js';
 
 const BOX = '40.70,72.24,40.86,72.45';
@@ -45,5 +45,7 @@ for (const element of elements) {
 }
 
 const list = [...places.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
-writeFileSync(new URL('../src/data/addresses.json', import.meta.url), `[\n${list.map((p) => JSON.stringify(p)).join(',\n')}\n]\n`);
+const file = new URL('../src/data/addresses.json', import.meta.url);
+mkdirSync(new URL('.', file), { recursive: true });
+writeFileSync(file, `[\n${list.map((p) => JSON.stringify(p)).join(',\n')}\n]\n`);
 console.log(`${list.length} ta nom, ${list.reduce((n, p) => n + p.houses.length, 0)} ta uy saqlandi.`);

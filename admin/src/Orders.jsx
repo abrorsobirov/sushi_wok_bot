@@ -137,7 +137,7 @@ export default function Orders({ isAdmin }) {
                     {o.comment && <p className="comment">💬 {o.comment}</p>}
                   </td>
                   <td><Location value={o.location} /></td>
-                  <td className="nowrap">{o.km !== null && <b>≈ {km.format(o.km)} km</b>}</td>
+                  <td className="nowrap">{o.km !== null && <b>≈ {km.format(o.km)} km</b>}{o.isRough && <small title="Bu uy xaritada yo'q, masofa ko'chasi bo'yicha"><br />taxminiy</small>}</td>
                   <td className="nowrap">
                     <b>{money(o.total)}</b>
                     {o.feeMissing && <div className="unpaid">+ yetkazish</div>}

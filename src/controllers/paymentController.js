@@ -2,21 +2,22 @@ import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
+import { t } from '../utils/i18n.js';
 import { confirmOrder } from './botController.js';
 import { notifyStaff } from './staffController.js';
 
 // Telegram counts UZS in tiyin.
 const tiyin = (som) => som * 100;
 
-export async function invoiceLink(order) {
+export async function invoiceLink(order, language) {
   try {
     return await bot.api.createInvoiceLink(
-      `Buyurtma №${order.id}`,
-      order.items.map((i) => `${i.name} × ${i.qty}`).join(', ').slice(0, 255),
+      t(language, 'Buyurtma №{id}', { id: order.id }),
+      order.items.map((i) => `${i.names?.[language] ?? i.name} × ${i.qty}`).join(', ').slice(0, 255),
       String(order.id),
       config.paymentTokens[order.payment],
       'UZS',
-      [{ label: 'Jami', amount: tiyin(order.total) }],
+      [{ label: t(language, 'Jami'), amount: tiyin(order.total) }],
     );
   } catch (error) {
     console.error("To'lov havolasi yaratilmadi:", error.message);
@@ -33,7 +34,7 @@ export async function payOrder(req, res) {
   }
   if (order.paidAt) throw new BadRequest("Bu buyurtma to'langan.");
   if (!config.paymentTokens[order.payment]) throw new BadRequest("Onlayn to'lov hozir ishlamayapti.");
-  res.json({ invoiceUrl: await invoiceLink(order) });
+  res.json({ invoiceUrl: await invoiceLink(order, order.user.language) });
 }
 
 /** Returns why this payment must be refused, or null if it is fine. */
@@ -47,8 +48,9 @@ export function paymentProblem(order, { currency, total_amount: amount }) {
 /** Telegram's last question before it takes the money. It waits 10 seconds for the answer. */
 export async function checkPayment(ctx) {
   const query = ctx.preCheckoutQuery;
-  const problem = paymentProblem(await Order.byId(Number(query.invoice_payload)), query);
-  await ctx.answerPreCheckoutQuery(!problem, problem ? { error_message: problem } : undefined);
+  const order = await Order.byId(Number(query.invoice_payload));
+  const problem = paymentProblem(order, query);
+  await ctx.answerPreCheckoutQuery(!problem, problem ? { error_message: t(order?.user.language, problem) } : undefined);
 }
 
 export async function savePayment(ctx) {
@@ -58,5 +60,5 @@ export async function savePayment(ctx) {
   // Telegram may send the same payment twice.
   if (!isNew) return;
   const order = await Order.byId(id);
-  await Promise.all([confirmOrder(ctx.from.id), notifyStaff(order, order.user)]);
+  await Promise.all([confirmOrder(order.user), notifyStaff(order, order.user)]);
 }

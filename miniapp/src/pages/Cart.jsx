@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { api, money, PAYMENTS } from '../api.js';
+import { api, money, paymentName } from '../api.js';
 import {
   askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
 } from '../telegram.js';
+import { t } from '../i18n.js';
 import Picker from '../components/Picker.jsx';
 
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
@@ -23,8 +24,8 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   if (!lines.length) {
     return (
       <div className="center">
-        <p>Savatcha bo'sh.</p>
-        <button className="button" onClick={onBrowse}>Menyuni ko'rish</button>
+        <p>{t("Savatcha bo'sh.")}</p>
+        <button className="button" onClick={onBrowse}>{t("Menyuni ko'rish")}</button>
       </div>
     );
   }
@@ -36,7 +37,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   const fillLocation = async () => {
     const found = await askLocation();
     setPoint(found);
-    setError(found ? '' : "Joylashuvni olib bo'lmadi. Manzilni yozing.");
+    setError(found ? '' : t("Joylashuvni olib bo'lmadi. Manzilni yozing."));
   };
 
   const submit = async (event) => {
@@ -58,7 +59,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
 
   return (
     <form onSubmit={submit}>
-      <h1>Savatcha</h1>
+      <h1>{t('Savatcha')}</h1>
       {lines.map((p) => (
         <div className="line" key={p.id}>
           <img src={p.imageUrl} alt="" />
@@ -73,7 +74,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       {upsell && (
         <label className="upsell">
           <span>
-            Bunga qo'shimcha ravishda {upsell.name}ni atigi {money(upsell.newPrice)}ga qo'shasizmi?
+            {t("Bunga qo'shimcha ravishda {name}ni atigi {sum}ga qo'shasizmi?", {
+              name: upsell.name, sum: money(upsell.newPrice),
+            })}
           </span>
           <input
             type="checkbox"
@@ -85,66 +88,67 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       )}
 
       <label className="field">
-        Telefon raqami
+        {t('Telefon raqami')}
         <input
           type="tel" autoComplete="tel" required placeholder="+998901234567"
           value={phone} onChange={(e) => setPhone(e.target.value)}
         />
       </label>
       {canAskPhone && (
-        <button type="button" className="link" onClick={fillPhone}>📱 Raqamni Telegramdan olish</button>
+        <button type="button" className="link" onClick={fillPhone}>📱 {t('Raqamni Telegramdan olish')}</button>
       )}
       <label className="field">
-        Manzil
+        {t('Manzil')}
         <input
           type="text" autoComplete="street-address" maxLength={300} required={!point}
-          placeholder="Ko'cha, uy, xonadon"
+          placeholder={t("Ko'cha, uy, xonadon")}
           value={address} onChange={(e) => setAddress(e.target.value)}
         />
       </label>
       {canAskLocation && (
         <button type="button" className="link" onClick={fillLocation}>
-          {point ? '✅ Joylashuv olindi' : '📍 Joylashuvni yuborish'}
+          {point ? `✅ ${t('Joylashuv olindi')}` : `📍 ${t('Joylashuvni yuborish')}`}
         </button>
       )}
 
       <label className="field">
-        Kassirga izoh (ixtiyoriy)
+        {t('Kassirga izoh (ixtiyoriy)')}
         <textarea
-          rows={3} maxLength={300} placeholder="Masalan: achchiq bo'lmasin, eshik kodi 25"
+          rows={3} maxLength={300} placeholder={t("Masalan: achchiq bo'lmasin, eshik kodi 25")}
           value={comment} onChange={(e) => setComment(e.target.value)}
         />
       </label>
 
       {methods.length > 1 && (
         <fieldset className="pay">
-          <legend>To'lov turi</legend>
+          <legend>{t("To'lov turi")}</legend>
           {methods.map((id) => (
             <label key={id}>
               <input
                 type="radio" name="payment" value={id}
                 checked={payment === id} onChange={() => setPayment(id)}
               />
-              {PAYMENTS[id]}
+              {paymentName(id)}
             </label>
           ))}
         </fieldset>
       )}
       {payment === 'karta' && (
-        <p className="hint">Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.</p>
+        <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
       )}
 
       <p className="total delivery">
-        Yetkazib berish <b>{data.deliveryFee ? money(data.deliveryFee) : 'Bepul'}</b>
+        {t('Yetkazib berish')} <b>{data.deliveryFee ? money(data.deliveryFee) : t('Bepul')}</b>
       </p>
-      <p className="total">Jami <b>{money(total)}</b></p>
+      <p className="total">{t('Jami')} <b>{money(total)}</b></p>
       {error && (
         <p className="error" role="alert">
-          {error} <button type="button" className="link" onClick={onReload}>Menyuni yangilash</button>
+          {error} <button type="button" className="link" onClick={onReload}>{t('Menyuni yangilash')}</button>
         </p>
       )}
       <button className="button wide" disabled={sending}>
-        {sending ? 'Yuborilmoqda…' : online ? `${PAYMENTS[payment]} orqali to'lash` : 'Buyurtmani tasdiqlash'}
+        {sending && t('Yuborilmoqda…')}
+        {!sending && (online ? t("{name} orqali to'lash", { name: paymentName(payment) }) : t('Buyurtmani tasdiqlash'))}
       </button>
     </form>
   );

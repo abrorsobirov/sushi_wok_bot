@@ -15,16 +15,16 @@ const plain = (text) =>
 
 /** The first match wins, so what needs a person comes first. */
 const TOPICS = [
-  ['kassir', /kassir|operator|sovuq|sovib|yomon|hato|adash|bekor|qaytar|ozgart|shikoyat|muammo|kam kel|kelmadi|allerg|otmen|jalob|holodn|ploho/],
-  ['order', /zakazim|buyurtmam|kuryer|taksi|qachon (kel|yet|bor)|nechada (kel|yet|bor)|yetib|kelyap|gde .*(zakaz|kurer)|kogda .*(priv|bud|dostav|zakaz)|moy zakaz|status/],
-  ['hours', /ish (vaqt|kun)|ishlay|ishlis|soat nech|nech\w*gacha|ochiq|ochil|yopi|grafik|do skolk|vo skolko|rabotae/],
-  ['address', /manzil|qa[yi]?erda|qatta|joylash|adres|gde vi/],
-  ['delivery', /yet[kq]az|d[oa]sta[vf]/],
-  ['payment', /tolov|tolay|tolas|karta|naqd|naht|payme|click|klik|oplat|nalichn/],
-  ['menu', /menyu|\bmenu|narh|qancha|nima bor|tsen[ai]|skolko stoit|pochem/],
-  ['phone', /telefon|raqam|nomer|aloqa|boglan|svyaz|pozvon/],
-  ['hello', /^(as\w*lom\w*|salom|zdrav\w*|privet|hello|hi)( va)?( al\w*kum)?( as\w*lom)?$/],
-  ['thanks', /^(katta )?(rahmat|spasibo)( katta| sizga| aka| bolshoe)?$/],
+  ['kassir', /kassir|operator|sovuq|sovib|yomon|hato|adash|bekor|qaytar|ozgart|shikoyat|muammo|kam kel|kelmadi|allerg|otmen|jalob|holodn|ploho|oshib|zabil|ne priv|vozvrat|izmenit|cashier|manager|cold|wrong|bad\b|cancel|refund|missing|change/],
+  ['order', /zakazim|buyurtmam|kuryer|taksi|qachon (kel|yet|bor)|nechada (kel|yet|bor)|yetib|kelyap|gde .*(zakaz|kurer)|kogda .*(priv|bud|dostav|zakaz)|moy zakaz|status|(where|track|when).*(order|food|courier|arriv|deliver)/],
+  ['hours', /ish (vaqt|kun)|ishlay|ishlis|soat nech|nech\w*gacha|ochiq|ochil|yopi|grafik|do skolk|vo skolko|rabotae|\bopen|\bclos|hours/],
+  ['address', /manzil|qa[yi]?erda|qatta|joylash|adres|gde vi|address|where are you|located/],
+  ['delivery', /yet[kq]az|d[oa]sta[vf]|deliver/],
+  ['payment', /tolov|tolay|tolas|karta|naqd|naht|payme|click|klik|oplat|nalichn|\bpay|\bcard|\bcash/],
+  ['menu', /menyu|\bmenu|narh|qancha|nima bor|tsen[ai]|skolko stoit|pochem|price|how much|cost/],
+  ['phone', /telefon|raqam|nomer|aloqa|boglan|svyaz|pozvon|phone|\bcall|number/],
+  ['hello', /^(as\w*lom\w*|salom|zdrav\w*|privet|hello|hi|hey)( va)?( al\w*kum)?( as\w*lom)?$/],
+  ['thanks', /^(katta )?(rahmat|spasibo|thanks|thank you)( katta| sizga| aka| bolshoe)?$/],
 ];
 // A long message says more than a ready answer can cover.
 const MAX_LENGTH = 120;

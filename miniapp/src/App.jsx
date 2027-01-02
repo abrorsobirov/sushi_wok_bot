@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, money, sectionId, toDishes } from './api.js';
 import Cart from './pages/Cart.jsx';
 import Catalog from './pages/Catalog.jsx';
@@ -8,26 +8,30 @@ import Profile from './pages/Profile.jsx';
 import Icon from './components/Icon.jsx';
 import ProductSheet from './components/ProductSheet.jsx';
 import { isFresh, useOrders } from './orders.js';
+import { currentLanguage, localize, setLanguage, t } from './i18n.js';
 import { useStored } from './storage.js';
 import { tapFeedback } from './telegram.js';
 
-const TABS = [
-  ['home', 'home', 'Bosh sahifa'],
-  ['catalog', 'search', 'Menyu'],
-  ['cart', 'bag', 'Savatcha'],
-  ['profile', 'user', 'Profil'],
+const tabs = () => [
+  ['home', 'home', t('Bosh sahifa')],
+  ['catalog', 'search', t('Menyu')],
+  ['cart', 'bag', t('Savatcha')],
+  ['profile', 'user', t('Profil')],
 ];
 const MAX_QTY = 50;
 
 export default function App() {
+  const [language, storeLanguage] = useStored('language', 'ru');
+  if (language !== currentLanguage()) setLanguage(language);
+  const chosen = useRef(false);
   const [onboarded, setOnboarded] = useStored('onboarded', false);
   const [cart, setCart] = useStored('cart', {});
   const [tab, setTab] = useState('home');
   const [section, setSection] = useState(null);
-  const [data, setData] = useState(null);
+  const [loaded, setData] = useState(null);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(null);
-  const history = useOrders(data !== null);
+  const history = useOrders(loaded !== null);
 
   const closeSheet = useCallback(() => setOpened(null), []);
 
@@ -36,15 +40,29 @@ export default function App() {
     try {
       const [me, menu] = await Promise.all([api('/me'), api('/products')]);
       setData({ me, ...menu });
+      // The bot can change the language too, so what the server knows wins over this phone.
+      if (!chosen.current) storeLanguage(me.language);
       // Forget cart items that were removed from the menu.
       const ids = new Set(menu.products.map((p) => String(p.id)));
       setCart((old) => Object.fromEntries(Object.entries(old).filter(([id]) => ids.has(id))));
     } catch (e) {
       setError(e.message);
     }
-  }, [setCart]);
+  }, [setCart, storeLanguage]);
 
+  const data = useMemo(
+    () => loaded && { ...loaded, products: loaded.products.map(localize) },
+    // localize() reads the language.
+    [loaded, language],
+  );
   const dishes = useMemo(() => toDishes(data?.products ?? []), [data]);
+
+  const changeLanguage = (next) => {
+    chosen.current = true;
+    storeLanguage(next);
+    // The bot writes in this language from now on. The app itself has already changed.
+    api('/me/language', { language: next }).catch(() => {});
+  };
 
   const openTab = (next, category = null) => {
     setTab(next);
@@ -71,16 +89,16 @@ export default function App() {
     });
   };
 
-  if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} />;
+  if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} onLanguage={changeLanguage} />;
   if (error) {
     return (
       <div className="center">
         <p>{error}</p>
-        <button className="button" onClick={load}>Qayta urinish</button>
+        <button className="button" onClick={load}>{t('Qayta urinish')}</button>
       </div>
     );
   }
-  if (!data) return <div className="center"><div className="spinner" aria-label="Yuklanmoqda" /></div>;
+  if (!data) return <div className="center"><div className="spinner" aria-label={t('Yuklanmoqda')} /></div>;
 
   const count = Object.values(cart).reduce((sum, qty) => sum + qty, 0);
   const sum = data.products.reduce((all, p) => all + p.newPrice * (cart[p.id] ?? 0), 0);
@@ -98,6 +116,7 @@ export default function App() {
             onOpen={setOpened}
             onAdd={addToCart}
             onTab={openTab}
+            onLanguage={changeLanguage}
           />
         )}
         {tab === 'catalog' && (
@@ -122,6 +141,7 @@ export default function App() {
           <Profile
             data={data}
             history={history}
+            onLanguage={changeLanguage}
             onRepeat={(items) => {
               setCart(Object.fromEntries(items.map((i) => [i.id, i.qty])));
               setTab('cart');
@@ -131,12 +151,12 @@ export default function App() {
       </main>
       {choosing && (
         <button className="order-bar" onClick={() => setTab('cart')}>
-          <span>{count} ta · <b>{money(sum)}</b></span>
-          <span>Buyurtma berish <Icon name="arrow" /></span>
+          <span>{t('{n} ta', { n: count })} · <b>{money(sum)}</b></span>
+          <span>{t('Buyurtma berish')} <Icon name="arrow" /></span>
         </button>
       )}
       <nav className="tabs">
-        {TABS.map(([id, icon, label]) => (
+        {tabs().map(([id, icon, label]) => (
           <button
             key={id}
             className={tab === id ? 'active' : ''}

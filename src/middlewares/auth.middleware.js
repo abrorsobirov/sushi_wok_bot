@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import config from '../config/default.js';
+import { t } from '../utils/i18n.js';
 import { Cashier } from '../models/Cashier.js';
 
 const MAX_AGE_SECONDS = 24 * 60 * 60;
@@ -24,7 +25,7 @@ export function readInitData(initData, botToken, now = Date.now() / 1000) {
 export function telegramAuth(req, res, next) {
   const user = readInitData(req.get('X-Telegram-Init-Data') ?? '', config.botToken);
   if (!user?.id) {
-    return res.status(401).json({ error: 'Ilovani Telegramdagi bot orqali qayta oching.' });
+    return res.status(401).json({ error: t(req.get('X-Language'), 'Ilovani Telegramdagi bot orqali qayta oching.') });
   }
   req.telegramUser = {
     id: user.id,
@@ -143,6 +144,7 @@ export function errorHandler(error, req, res, next) {
   if (error.code === 'P2025') return res.status(404).json({ error: 'Topilmadi.' });
   const status = error.status ?? 500;
   if (status >= 500) console.error(error);
+  // The Admin Panel sends no language and gets Uzbek.
   const message = error instanceof BadRequest ? error.message : "Xatolik yuz berdi. Qayta urinib ko'ring.";
-  res.status(status).json({ error: message });
+  res.status(status).json({ error: t(req.get('X-Language'), message) });
 }

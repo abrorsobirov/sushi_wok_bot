@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { t } from '../i18n.js';
 import { price } from '../api.js';
 import Options from './Options.jsx';
 import Picker from './Picker.jsx';
@@ -18,7 +19,7 @@ export function Dish({ dish, cart, onOpen, onAdd }) {
   return (
     <article className="dish">
       <div className="photo">
-        <button type="button" aria-label={`${dish.name}: batafsil`} onClick={() => onOpen(dish)}>
+        <button type="button" aria-label={t('{name}: batafsil', { name: dish.name })} onClick={() => onOpen(dish)}>
           <img ref={photo} src={dish.imageUrl} alt="" width="640" height="480" loading="lazy" />
         </button>
         <Picker

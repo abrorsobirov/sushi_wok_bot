@@ -4,13 +4,23 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { deliveryFee, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
-import { confirmOrder } from './botController.js';
+import { LANGUAGES, sizeIn } from '../utils/i18n.js';
+import { changeLanguage, confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
 import { notifyStaff } from './staffController.js';
 
 export async function getMe(req, res) {
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name });
-  res.json({ name: user.name, phone: user.phone });
+  res.json({ name: user.name, phone: user.phone, language: user.language });
+}
+
+export async function setLanguage(req, res) {
+  const { language } = req.body ?? {};
+  if (!LANGUAGES.includes(language)) throw new BadRequest("Noto'g'ri til.");
+  // The choice may be the first thing a new customer does.
+  await User.save(req.telegramUser.id, { name: req.telegramUser.name });
+  await changeLanguage(req.telegramUser.id, language);
+  res.json({ ok: true });
 }
 
 export async function getProducts(req, res) {
@@ -62,6 +72,8 @@ export function parseOrder(body) {
   };
 }
 
+const fullName = (name, size) => [name, size].filter(Boolean).join(', ');
+
 export async function createOrder(req, res) {
   const { quantities, payment, phone, location, comment } = parseOrder(req.body);
   // Prices always come from the database, never from the app.
@@ -72,7 +84,10 @@ export async function createOrder(req, res) {
     throw new BadRequest("Ba'zi taomlar endi menyuda yo'q. Savatchani yangilang.");
   }
   const items = products.map((p) => ({
-    id: p.id, name: [p.name, p.size].filter(Boolean).join(', '), price: p.newPrice, qty: quantities.get(p.id),
+    id: p.id, name: fullName(p.name, p.size), price: p.newPrice, qty: quantities.get(p.id),
+    names: {
+      ru: fullName(p.nameRu || p.name, sizeIn('ru', p.size)), en: fullName(p.nameEn || p.name, sizeIn('en', p.size)),
+    },
   }));
   if (payment === 'karta' && !settings.cardNumber) {
     throw new BadRequest("Kartaga o'tkazma hozir ishlamayapti. Naqd to'lovni tanlang.");
@@ -89,13 +104,13 @@ export async function createOrder(req, res) {
   });
   if (payment === 'naqd' || payment === 'karta') {
     await Promise.all([
-      confirmOrder(req.telegramUser.id, payment === 'karta' && { order, settings }),
+      confirmOrder(user, payment === 'karta' && { order, settings }),
       notifyStaff(order, user),
     ]);
     return res.status(201).json({ id: order.id });
   }
   try {
-    res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order) });
+    res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order, user.language) });
   } catch (error) {
     await Order.remove(order.id);
     throw error;

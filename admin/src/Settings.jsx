@@ -5,7 +5,7 @@ const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
 const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
 
 const CONTACTS = [
-  ['hours', 'Ish vaqti', 'har kuni 10:00 dan 23:00 gacha'],
+  ['hours', 'Ish vaqti', '10:00 – 23:00'],
   ['address', 'Manzil', "ko'cha, uy, mo'ljal"],
   ['phone', 'Telefon', '+998 90 123 45 67'],
 ];

@@ -97,15 +97,16 @@ test('an order moves one stage at a time', async () => {
 
 test('the bot knows what a question is about', () => {
   const cases = {
-    order: ['Zakazim qani?', 'Буюртмам қачон келади', 'где мой заказ', 'qachon yetib keladi', 'soat nechada keladi'],
-    hours: ['Ish vaqtingiz qanday', 'soat nechagacha ishlaysizlar?', 'Сиз очиқмисиз', 'до скольки работаете'],
+    order: ['Zakazim qani?', 'Буюртмам қачон келади', 'где мой заказ', 'qachon yetib keladi', 'soat nechada keladi', 'Where is my order?'],
+    hours: ['Ish vaqtingiz qanday', 'soat nechagacha ishlaysizlar?', 'Сиз очиқмисиз', 'до скольки работаете', 'When are you open'],
     address: ['Manzilingiz qayerda', 'qaerdasiz', 'адрес?'],
     delivery: ['Yetkazib berish qancha', 'dostafka pullikmi', 'Доставка бесплатно?'],
     payment: ["karta orqali to'lasa bo'ladimi", 'To‘lov qanday', 'тўлов'],
-    menu: ['menyu', 'setlar narxi', 'Сколько стоит сет'],
+    menu: ['menyu', 'setlar narxi', 'Сколько стоит сет', 'how much is a set'],
     hello: ['Salom', 'Assalomu alaykum', 'Здравствуйте!'],
-    thanks: ['Rahmat!', 'katta raxmat', 'спасибо'],
+    thanks: ['Rahmat!', 'katta raxmat', 'спасибо', 'Thank you'],
     kassir: [
+      'my order is cold', 'отмените заказ', 'Cashier, a question',
       'Salom, tug\'ilgan kunga 20 kishilik joy bormi', 'Zakazim sovuq keldi', 'zakazni bekor qiling', 'Kassir, menyu haqida savol',
       `menyu ${'a'.repeat(130)}`, '👍',
     ],
@@ -129,4 +130,6 @@ test('ready answers say only what is true now', () => {
   assert.match(say('order', {}, [{ ...order, minutes: 30 }]), /vaqt o'tibdi/);
   assert.match(say('order', {}, [{ id: 6, status: 'yetkazildi' }]), /zakazingiz yo'q/);
   assert.equal(say('kassir'), null);
+  const russian = readyAnswer('order', { settings, language: 'ru', orders: [order], now: 60 * 60000 });
+  assert.match(russian, /№7: курьер в пути\. Приедет примерно через 10 мин/);
 });

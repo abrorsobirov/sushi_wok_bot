@@ -37,6 +37,6 @@ await persist(() => bot.api.setWebhook(`${config.miniAppUrl}/api/telegram`, {
   allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
 }));
 await persist(() => bot.api.setChatMenuButton({
-  menu_button: { type: 'web_app', text: 'Buyurtma', web_app: { url: config.miniAppUrl } },
+  menu_button: { type: 'web_app', text: 'Заказать', web_app: { url: config.miniAppUrl } },
 }));
 console.log(`Bot ulandi: ${config.miniAppUrl}`);

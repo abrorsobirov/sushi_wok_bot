@@ -1,3 +1,4 @@
+import { currentLanguage, t } from './i18n.js';
 import { telegram } from './telegram.js';
 
 export async function api(path, body) {
@@ -8,24 +9,26 @@ export async function api(path, body) {
       headers: {
         'Content-Type': 'application/json',
         'X-Telegram-Init-Data': telegram?.initData ?? '',
+        'X-Language': currentLanguage(),
         'ngrok-skip-browser-warning': '1',
       },
       body: body && JSON.stringify(body),
     });
   } catch {
-    throw new Error("Internet aloqasi yo'q. Qayta urinib ko'ring.");
+    throw new Error(t("Internet aloqasi yo'q. Qayta urinib ko'ring."));
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
-    throw new Error(data?.error ?? "Server javob bermadi. Qayta urinib ko'ring.");
+    throw new Error(data?.error ?? t("Server javob bermadi. Qayta urinib ko'ring."));
   }
   return data;
 }
 
-export const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga o\'tkazma' };
+export const paymentName = (id) =>
+  ({ naqd: t('Naqd'), payme: 'Payme', click: 'Click', karta: t("Kartaga o'tkazma") })[id];
 
 const digits = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
-export const money = (n) => `${digits(n)} so'm`;
+export const money = (n) => `${digits(n)} ${t("so'm")}`;
 /** A price without the currency, as in the printed menu. */
 export const price = digits;
 

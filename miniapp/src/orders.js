@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
+import { t } from './i18n.js';
 
 const REFRESH_MS = 15000;
 const FRESH_MS = 12 * 60 * 60 * 1000;
 const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
 
 /** What an order goes through, in order. */
-export const STAGES = [
-  ['kutilmoqda', 'Zakaz qabul qilindi'],
-  ['tasdiqlandi', 'Tayyorlanmoqda'],
-  ['kuryer', 'Kuryer kutilmoqda'],
-  ['yolda', "Kuryer yo'lda"],
-  ['yetkazildi', 'Yetkazildi'],
-];
-export const stageOf = (order) => STAGES.findIndex(([status]) => status === order.status);
-export const stageName = (order) => STAGES[stageOf(order)][1];
+export const STAGES = ['kutilmoqda', 'tasdiqlandi', 'kuryer', 'yolda', 'yetkazildi'];
+export const stageName = (status) => ({
+  kutilmoqda: t('Zakaz qabul qilindi'),
+  tasdiqlandi: t('Tayyorlanmoqda'),
+  kuryer: t('Kuryer kutilmoqda'),
+  yolda: t("Kuryer yo'lda"),
+  yetkazildi: t('Yetkazildi'),
+})[status];
 
 export const isActive = (order) => order.status !== 'yetkazildi';
 /** Worth showing on the home page: an order forgotten by the staff should not stay there for ever. */

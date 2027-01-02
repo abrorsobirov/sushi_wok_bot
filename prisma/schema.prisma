@@ -21,11 +21,19 @@ enum PaymentMethod {
   karta
 }
 
+enum Language {
+  ru
+  uz
+  en
+}
+
 model User {
   id         Int      @id @default(autoincrement())
   telegramId BigInt   @unique
   name       String
   phone      String?
+  /// What the app and the bot speak to this customer.
+  language   Language @default(ru)
   createdAt  DateTime @default(now())
   orders     Order[]
 }
@@ -37,6 +45,11 @@ model Product {
   /// Such as "38 sm" or "8 dona". Products with the same name and category are sizes of one dish.
   size        String @default("")
   description String
+  /// The columns above hold Uzbek. An empty translation falls back to them.
+  nameRu        String @default("")
+  nameEn        String @default("")
+  descriptionRu String @default("")
+  descriptionEn String @default("")
   oldPrice    Int?
   newPrice    Int
   category    String

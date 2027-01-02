@@ -1,6 +1,7 @@
 import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
+import { LANGUAGES, t } from '../utils/i18n.js';
 import { User } from '../models/User.js';
 import { joinBot } from './staffController.js';
 
@@ -8,13 +9,43 @@ const fullName = (from) => [from.first_name, from.last_name].filter(Boolean).joi
 
 export async function start(ctx) {
   if (ctx.match?.startsWith('staff-')) return joinBot(ctx);
-  await User.save(ctx.from.id, { name: fullName(ctx.from) });
+  const user = await User.save(ctx.from.id, { name: fullName(ctx.from) });
   if (!config.miniAppUrl) {
     return ctx.reply("Ilova manzili hali ulanmagan. .env faylidagi MINI_APP_URL ni to'ldiring.");
   }
-  await ctx.reply('Xush kelibsiz! 🍣 Sushi va wok buyurtma qilish uchun tugmani bosing.', {
-    reply_markup: new InlineKeyboard().webApp('Buyurtma berish', config.miniAppUrl),
-  });
+  await ctx.reply(...welcome(user.language));
+}
+
+const LANGUAGE_NAMES = { ru: '🇷🇺 Русский', uz: "🇺🇿 O'zbekcha", en: '🇬🇧 English' };
+
+function welcome(language) {
+  const keyboard = new InlineKeyboard().webApp(t(language, 'Buyurtma berish'), config.miniAppUrl).row();
+  for (const other of LANGUAGES) if (other !== language) keyboard.text(LANGUAGE_NAMES[other], `lang:${other}`);
+  return [
+    t(language, 'Xush kelibsiz! 🍣 Sushi va wok buyurtma qilish uchun tugmani bosing.'), { reply_markup: keyboard },
+  ];
+}
+
+/** From now on the app, the bot and the chat's menu button speak this language. */
+export async function changeLanguage(telegramId, language) {
+  await User.setLanguage(telegramId, language);
+  try {
+    await bot.api.setChatMenuButton({
+      chat_id: telegramId,
+      menu_button: { type: 'web_app', text: t(language, 'Buyurtma berish'), web_app: { url: config.miniAppUrl } },
+    });
+  } catch (error) {
+    console.error("Menyu tugmasi o'zgarmadi:", error.message);
+  }
+}
+
+/** A language button under the welcome message. */
+export async function languageFromBot(ctx) {
+  const language = ctx.match[1];
+  await User.save(ctx.from.id, { name: fullName(ctx.from) });
+  await changeLanguage(ctx.from.id, language);
+  await ctx.answerCallbackQuery();
+  await ctx.editMessageText(...welcome(language));
 }
 
 export async function saveContact(ctx) {
@@ -29,17 +60,19 @@ const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{$
  * The order is already saved, so a failed message must not fail the order.
  * With a transfer, the message also says how much to send to which card.
  */
-export async function confirmOrder(telegramId, transfer) {
-  let text = 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣';
+export async function confirmOrder({ telegramId, language }, transfer) {
+  let text = t(language, 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣');
   const options = {};
   if (transfer) {
     const { order, settings } = transfer;
-    text += `\n\n№${order.id} buyurtma uchun ${spaced(order.total, 3)} so'mni shu kartaga o'tkazing:`
+    text += `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", {
+      id: order.id, sum: spaced(order.total, 3),
+    })}`
       + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`;
-    options.reply_markup = new InlineKeyboard().copyText('Karta raqamini nusxalash', settings.cardNumber);
+    options.reply_markup = new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), settings.cardNumber);
   }
   try {
-    await bot.api.sendMessage(telegramId, text, options);
+    await bot.api.sendMessage(Number(telegramId), text, options);
   } catch (error) {
     console.error('Mijozga xabar yuborilmadi:', error.message);
   }

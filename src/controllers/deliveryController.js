@@ -2,6 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
+import { t } from '../utils/i18n.js';
 import { Order } from '../models/Order.js';
 
 /** Delivery times in minutes that staff may promise. */
@@ -18,8 +19,11 @@ export const STAGES = [
 const stageIndex = (status) => STAGES.findIndex((stage) => stage.status === status);
 export const stageName = (status) => STAGES[stageIndex(status)].name;
 
-export const timeText = (minutes) =>
-  (minutes < 60 ? `${minutes} daqiqa` : `${String(minutes / 60).replace('.', ',')} soat`);
+/** "40 daqiqa" or "1,5 soat", for staff in Uzbek. */
+export function timeText(minutes, language = 'uz') {
+  if (minutes === 60) return t(language, '1 soat');
+  return minutes === 90 ? t(language, '1,5 soat') : t(language, '{n} daqiqa', { n: minutes });
+}
 
 /** What staff can do next with an order, as buttons under its message in the bot. */
 export function orderButtons({ id, status }) {
@@ -39,10 +43,13 @@ export function orderButtons({ id, status }) {
 }
 
 /** The order has already changed, and the app shows it too, so a failed message fails nothing. */
-async function tellCustomer(order, text) {
+async function tellCustomer(id, text, minutes) {
+  const { user } = await Order.byId(id);
+  const { language } = user;
+  const message = t(language, text, { id, time: timeText(minutes, language) });
   try {
-    await bot.api.sendMessage(Number(order.user.telegramId), text, {
-      reply_markup: new InlineKeyboard().webApp('Zakazni kuzatish', config.miniAppUrl),
+    await bot.api.sendMessage(Number(user.telegramId), message, {
+      reply_markup: new InlineKeyboard().webApp(t(language, 'Zakazni kuzatish'), config.miniAppUrl),
     });
   } catch (error) {
     console.error('Mijozga xabar yuborilmadi:', error.message);
@@ -57,9 +64,10 @@ async function tellCustomer(order, text) {
 export async function acceptOrder(id, minutes, again = false) {
   if (!TIMES.includes(minutes)) throw new BadRequest('Yetkazish vaqtini tanlang.');
   if (!await (again ? Order.setTime(id, minutes) : Order.accept(id, minutes))) return false;
-  await tellCustomer(await Order.byId(id), again
-    ? `🕒 №${id} buyurtmangiz vaqti o'zgardi.\nEndi taxminan ${timeText(minutes)}da yetib boradi.`
-    : `✅ №${id} buyurtmangiz tasdiqlandi, tayyorlanmoqda!\nTaxminan ${timeText(minutes)}da yetib boradi 🍣`);
+  const text = again
+    ? "🕒 №{id} buyurtmangiz vaqti o'zgardi.\nEndi taxminan {time}da yetib boradi."
+    : '✅ №{id} buyurtmangiz tasdiqlandi, tayyorlanmoqda!\nTaxminan {time}da yetib boradi 🍣';
+  await tellCustomer(id, text, minutes);
   return true;
 }
 
@@ -73,10 +81,10 @@ export async function moveOrder(id, from, to) {
   if (a < 0 || b < 0 || Math.abs(a - b) !== 1 || a === 0) throw new BadRequest("Noto'g'ri holat.");
   if (!await Order.move(id, from, to)) return false;
   if (b > a && to === 'yolda') {
-    await tellCustomer(await Order.byId(id), `🚗 №${id} buyurtmangiz yo'lga chiqdi. Kuryer sizga kelyapti!`);
+    await tellCustomer(id, "🚗 №{id} buyurtmangiz yo'lga chiqdi. Kuryer sizga kelyapti!");
   }
   if (b > a && to === 'yetkazildi') {
-    await tellCustomer(await Order.byId(id), `🏁 №${id} buyurtmangiz yetkazildi. Yoqimli ishtaha! 🍣`);
+    await tellCustomer(id, '🏁 №{id} buyurtmangiz yetkazildi. Yoqimli ishtaha! 🍣');
   }
   return true;
 }

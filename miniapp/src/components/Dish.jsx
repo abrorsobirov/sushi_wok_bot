@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { t } from '../i18n.js';
 import { price } from '../api.js';
 import Options from './Options.jsx';
@@ -13,7 +13,8 @@ function nudge(element) {
   );
 }
 
-export function Dish({ dish, cart, onOpen, onAdd }) {
+/** Redrawn only when its own dish or quantity changes: the menu has more than a hundred. */
+export const Dish = memo(function Dish({ dish, cart, onOpen, onAdd }) {
   const [chosen, setChosen] = useState(dish.options[0]);
   const photo = useRef(null);
   return (
@@ -35,7 +36,8 @@ export function Dish({ dish, cart, onOpen, onAdd }) {
       <Options dish={dish} chosen={chosen} cart={cart} onChoose={setChosen} />
     </article>
   );
-}
+}, (a, b) => a.dish === b.dish && a.onOpen === b.onOpen && a.onAdd === b.onAdd
+  && a.dish.options.every(({ id }) => a.cart[id] === b.cart[id]));
 
 /** Drinks are compact rows: a small photo level with the name and price. */
 export function DishList({ dishes, cart, onAdd }) {

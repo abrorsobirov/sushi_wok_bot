@@ -79,7 +79,7 @@ export default function App() {
     load();
   }, [load]);
 
-  const addToCart = (id, delta = 1) => {
+  const addToCart = useCallback((id, delta = 1) => {
     tapFeedback();
     setCart((old) => {
       const qty = Math.min(MAX_QTY, (old[id] ?? 0) + delta);
@@ -87,7 +87,7 @@ export default function App() {
       if (qty <= 0) delete next[id];
       return next;
     });
-  };
+  }, [setCart]);
 
   if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} onLanguage={changeLanguage} />;
   if (error) {

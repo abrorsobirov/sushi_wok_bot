@@ -82,6 +82,7 @@ const TEXTS = {
   'Biz haqimizda': ['О нас', 'About us'],
   '{year}-yildan beri Andijonda ishlaymiz.': ['Работаем в Андижане с {year} года.', 'Serving Andijan since {year}.'],
   "{n} kishidan {five} tasi 5 yulduz qo'ygan.": ['Оценок с 5 звёздами: {five} из {n}.', '{five} out of {n} ratings are 5 stars.'],
+  "Google'da o'qish": ['Читать в Google', 'Read on Google'],
   'Mijozlar fikri': ['Отзывы клиентов', 'Customer reviews'],
   "Tanlangan 5 yulduzli otzivlar. Google'dagi hammasini o'qish": ['Избранные отзывы с 5 звёздами. Читать все в Google', 'Selected 5-star reviews. Read them all on Google'],
   Asoschimiz: ['Основатель', 'Founder'],

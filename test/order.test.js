@@ -261,6 +261,8 @@ test('the link page shows what the admin filled in, safely', async () => {
   assert.match(page({ googleRating: 4.2, googleCount: 15, googleFive: 10 }), /15 kishidan 10 tasi/);
   const reviews = page({ reviews: 'Aziz: Zo\'r <b>10:10</b>' });
   assert.match(reviews, /<b>Aziz<\/b>[\s\S]*★★★★★[\s\S]*Zo&#39;r &#60;b&#62;10:10/);
+  const linked = page({ reviews: 'Lola: https://maps.app.goo.gl/abc1\nAli: Mazali https://maps.app.goo.gl/abc2' });
+  assert.match(linked, /<b>Lola<\/b>[\s\S]*?href="https:\/\/maps\.app\.goo\.gl\/abc1"[\s\S]*<p>Mazali<\/p>[\s\S]*abc2"/);
   assert.equal(parseSettings({ reviews: ' Aziz: Mazali \n\n Lola: Rahmat' }).reviews, 'Aziz: Mazali\nLola: Rahmat');
   assert.throws(() => parseSettings({ reviews: 'ismi yo\'q' }));
   assert.match(page({ googleRating: 4.2, googleCount: 15 }), /width:84%.*[\s\S]*4,2.*15 ta baho/);

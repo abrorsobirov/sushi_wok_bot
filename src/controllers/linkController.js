@@ -63,9 +63,11 @@ function customerReviews(settings, language) {
   const say = (text, values) => safe(t(language, text, values));
   const stars = googleStars(settings, say);
   const list = (settings.reviews ?? '').split('\n').filter(Boolean).map((line) => {
-    const at = line.indexOf(':');
-    return `<li><b>${safe(line.slice(0, at))}</b> <span class="five" role="img" aria-label="5/5">★★★★★</span>
-<p>${safe(line.slice(at + 1).trim())}</p></li>`;
+    // "Name: text", with the address of the review on Google after the text or in its place.
+    const [, name, text, link] = line.match(/^([^:]+):\s*(.*?)\s*(https:\/\/maps\.app\.goo\.gl\/\w+)?$/s);
+    return `<li><b>${safe(name)}</b> <span class="five" role="img" aria-label="5/5">★★★★★</span>
+${text ? `<p>${safe(text)}</p>` : ''}
+${link ? `<a class="source" href="${safe(link)}" target="_blank" rel="noopener">${say("Google'da o'qish")}</a>` : ''}</li>`;
   });
   const { googleCount: n, googleFive: five } = settings;
   const most = stars && five > 0 && five <= n && `<p>${say("{n} kishidan {five} tasi 5 yulduz qo'ygan.", { n, five })}</p>`;
@@ -163,6 +165,8 @@ dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: 
 .reviews b { font-weight: 600; margin-right: 8px; }
 .reviews p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .five { color: #e8bd62; letter-spacing: 1px; white-space: nowrap; }
+.source { display: inline-block; padding: 8px 0; font-size: 15px; color: #e6bd68; text-decoration: underline; text-underline-offset: 3px; }
+.reviews li:has(.source) { padding-bottom: 8px; }
 .more { display: block; padding: 12px 0; font-size: 15px; color: #b5b4b0; }
 .rating { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-height: 44px; margin-top: 16px; }
 .rating small { font-size: 15px; color: #b5b4b0; text-decoration: underline; text-underline-offset: 3px; }

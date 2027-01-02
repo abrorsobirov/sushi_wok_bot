@@ -219,7 +219,7 @@ export default function Settings({ onPlaced }) {
         <label className="wide">
           5 yulduzli haqiqiy otzivlar, har biri alohida qatorda. Yozgan odam rozi bo'lsin.
           <textarea
-            rows={4} placeholder="Ismi: otziv matni"
+            rows={4} placeholder="Ismi: otziv matni va Google havolasi"
             value={about.reviews} onChange={(e) => setAbout({ ...about, reviews: e.target.value })}
           />
         </label>

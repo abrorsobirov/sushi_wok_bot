@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { t } from '../i18n.js';
-import { cardDigits, money } from '../api.js';
+import { cardDigits, som } from '../api.js';
 
-/** Where to transfer the money for an unpaid order. */
+/** Where to transfer the som for an unpaid order. */
 export default function CardNumber({ card, total }) {
   const [copied, setCopied] = useState(false);
 
@@ -17,7 +17,7 @@ export default function CardNumber({ card, total }) {
 
   return (
     <div className="bank-card">
-      <p>{t("{sum}ni shu kartaga o'tkazing:", { sum: money(total) })}</p>
+      <p>{t("{sum}ni shu kartaga o'tkazing:", { sum: som(total) })}</p>
       <p className="number">{cardDigits(card.number)}</p>
       <p>{card.holder}</p>
       <button type="button" className="button wide" onClick={copy}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, money, sectionId, toDishes } from './api.js';
+import { api, money, sectionId, setCurrency, toDishes } from './api.js';
 import Cart from './pages/Cart.jsx';
 import Catalog from './pages/Catalog.jsx';
 import Home from './pages/Home.jsx';
@@ -24,6 +24,7 @@ const MAX_QTY = 50;
 export default function App() {
   const [language, storeLanguage] = useStored('language', 'ru');
   if (language !== currentLanguage()) setLanguage(language);
+  const [currency, storeCurrency] = useStored('currency', 'uzs');
   const chosen = useRef(false);
   const [onboarded, setOnboarded] = useStored('onboarded', false);
   const [cart, setCart] = useStored('cart', {});
@@ -51,10 +52,11 @@ export default function App() {
     }
   }, [setCart, storeLanguage]);
 
+  setCurrency(currency, loaded?.dollar ?? null);
   const data = useMemo(
     () => loaded && { ...loaded, products: loaded.products.map(localize) },
-    // localize() reads the language.
-    [loaded, language],
+    // localize() reads the language, and every price the currency.
+    [loaded, language, currency],
   );
   const dishes = useMemo(() => toDishes(data?.products ?? []), [data]);
 
@@ -128,7 +130,7 @@ export default function App() {
           />
         )}
         {tab === 'catalog' && (
-          <Catalog dishes={dishes} cart={cart} onOpen={setOpened} onAdd={addToCart} />
+          <Catalog dishes={dishes} cart={cart} onCurrency={storeCurrency} onOpen={setOpened} onAdd={addToCart} />
         )}
         {tab === 'cart' && (
           <Cart
@@ -136,6 +138,7 @@ export default function App() {
             cart={cart}
             onChange={addToCart}
             onBrowse={() => openTab('catalog')}
+            onCurrency={storeCurrency}
             onReload={load}
             onDone={(phone) => {
               setCart({});

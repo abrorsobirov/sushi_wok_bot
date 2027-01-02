@@ -6,6 +6,7 @@ import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { findPlace } from '../utils/places.js';
+import { dollarRate } from '../utils/rate.js';
 import { LANGUAGES, sizeIn } from '../utils/i18n.js';
 import { changeLanguage, confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
@@ -26,10 +27,11 @@ export async function setLanguage(req, res) {
 }
 
 export async function getProducts(req, res) {
-  const [products, settings] = await Promise.all([Product.all(), Settings.get()]);
+  const [products, settings, dollar] = await Promise.all([Product.all(), Settings.get(), dollarRate()]);
   const upsell = products.find((p) => p.name === config.upsellName);
   res.json({
     products,
+    dollar,
     upsellId: upsell?.id ?? null,
     delivery: {
       type: deliveryType(settings),

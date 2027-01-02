@@ -188,3 +188,11 @@ test('a typed address is found among the saved streets', async () => {
   assert.deepEqual(find('Bobur 10'), { place: null, streets: [], house: '' });
   for (const text of ['Amir Temur 5', '5', '', '12 mikrorayon 4']) assert.equal(find(text).place, null, text);
 });
+
+test("the dollar rate is read from the Central Bank's answer", async () => {
+  const { readRate } = await import('../src/utils/rate.js');
+  assert.equal(readRate([{ Ccy: 'USD', Nominal: '1', Rate: '12500.50' }]), 12500.5);
+  for (const bad of [null, {}, [], [{ Ccy: 'EUR', Nominal: '1', Rate: '13000' }], [{ Ccy: 'USD', Rate: 'x' }]]) {
+    assert.equal(readRate(bad), null);
+  }
+});

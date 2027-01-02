@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sectionId, toSections } from '../api.js';
 import { t } from '../i18n.js';
+import CurrencySwitch from '../components/CurrencySwitch.jsx';
 import { Dish, DishList, isDrinks } from '../components/Dish.jsx';
 
 const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '').replace(/ё/g, 'е');
@@ -8,7 +9,7 @@ const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '').replac
 // Dishes with several sizes make tall cards: together in a row they leave no empty cards beside them.
 const tallFirst = (items) => [...items].sort((a, b) => (b.options.length > 1) - (a.options.length > 1));
 
-export default function Catalog({ dishes, cart, onOpen, onAdd }) {
+export default function Catalog({ dishes, cart, onOpen, onAdd, onCurrency }) {
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState(null);
   const chips = useRef(null);
@@ -40,7 +41,10 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
 
   return (
     <div className="catalog">
-      <h1>{t('Menyu')}</h1>
+      <div className="title">
+        <h1>{t('Menyu')}</h1>
+        <CurrencySwitch onChange={onCurrency} />
+      </div>
       <input
         type="search" className="search" placeholder={t('Taom yoki masalliq qidirish')} aria-label={t('Qidirish')}
         value={query} onChange={(e) => setQuery(e.target.value)}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { api, money, paymentName } from '../api.js';
+import { api, som, paymentName } from '../api.js';
 import { itemName, t } from '../i18n.js';
 import CardNumber from '../components/CardNumber.jsx';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
@@ -58,8 +58,8 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
             {isActive(order) && <Tracker order={order} />}
             <ul>{order.items.map((i) => <li key={i.id}>{itemName(i)} × {i.qty}</li>)}</ul>
             {order.comment && <p className="muted comment">{t('Izoh: {text}', { text: order.comment })}</p>}
-            {order.deliveryFee > 0 && <p className="muted">{t('Yetkazib berish')}: {money(order.deliveryFee)}</p>}
-            <p className="total">{t('Jami')} <b>{money(order.total)}</b></p>
+            {order.deliveryFee > 0 && <p className="muted">{t('Yetkazib berish')}: {som(order.deliveryFee)}</p>}
+            <p className="total">{t('Jami')} <b>{som(order.total)}</b></p>
             <p className="muted">
               {paymentName(order.payment)}
               {order.payment !== 'naqd' && (unpaid ? `: ${order.receiptId ? t('chek yuborildi') : t("to'lanmagan")}` : `: ${t("to'langan")} ✅`)}

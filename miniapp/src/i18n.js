@@ -11,6 +11,8 @@ const TEXTS = {
   "Internet aloqasi yo'q. Qayta urinib ko'ring.": ['Нет интернета. Попробуйте ещё раз.', 'No internet connection. Please try again.'],
   "Server javob bermadi. Qayta urinib ko'ring.": ['Сервер не ответил. Попробуйте ещё раз.', 'The server did not answer. Please try again.'],
   "so'm": ['сум', 'UZS'],
+  Valyuta: ['Валюта', 'Currency'],
+  "To'lov so'mda: {sum}. Dollar narxi Markaziy bank kursi bo'yicha, taxminiy.": ['Оплата в сумах: {sum}. Цена в долларах примерная, по курсу Центрального банка.', 'You pay in soum: {sum}. The dollar price is approximate, at the Central Bank rate.'],
   Til: ['Язык', 'Language'],
 
   // First visit

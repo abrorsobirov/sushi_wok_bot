@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { t } from '../i18n.js';
-import { price } from '../api.js';
+import { money } from '../api.js';
 import { small } from '../pictures.js';
 import Options from './Options.jsx';
 import Picker from './Picker.jsx';
@@ -49,7 +49,7 @@ export function DishList({ dishes, cart, onAdd }) {
           <img src={small(p.imageUrl)} alt="" width="640" height="480" loading="lazy" />
           <div>
             <p>{p.name}{p.size && <span>, {p.size}</span>}</p>
-            <b className="pill">{price(p.newPrice)}</b>
+            <b className="pill">{money(p.newPrice)}</b>
           </div>
           <Picker product={p} qty={cart[p.id]} onAdd={onAdd} />
         </li>

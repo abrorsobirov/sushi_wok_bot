@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, money, paymentName } from '../api.js';
+import { api, currentCurrency, money, paymentName, som } from '../api.js';
 import {
   askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
 } from '../telegram.js';
 import { t } from '../i18n.js';
 import { small } from '../pictures.js';
+import CurrencySwitch from '../components/CurrencySwitch.jsx';
 import Picker from '../components/Picker.jsx';
 
 const TYPING_MS = 400;
 const distance = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
-export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
+export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
   const [comment, setComment] = useState('');
@@ -107,7 +108,10 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
 
   return (
     <form onSubmit={submit}>
-      <h1>{t('Savatcha')}</h1>
+      <div className="title">
+        <h1>{t('Savatcha')}</h1>
+        <CurrencySwitch onChange={onCurrency} />
+      </div>
       {lines.map((p) => (
         <div className="line" key={p.id}>
           <img src={small(p.imageUrl)} alt="" />
@@ -221,6 +225,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         <p className="hint">{t('1 km uchun {sum}', { sum: money(data.delivery.perKm) })}</p>
       )}
       <p className="total">{t('Jami')} <b>{money(total)}</b></p>
+      {currentCurrency() === 'usd' && (
+        <p className="hint">{t("To'lov so'mda: {sum}. Dollar narxi Markaziy bank kursi bo'yicha, taxminiy.", { sum: som(total) })}</p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error} <button type="button" className="link" onClick={onReload}>{t('Menyuni yangilash')}</button>

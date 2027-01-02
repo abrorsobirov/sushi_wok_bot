@@ -1,6 +1,7 @@
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { Settings } from '../models/Settings.js';
+import { weekHours } from '../utils/hours.js';
 import { SitePhoto } from '../models/SitePhoto.js';
 import { LANGUAGES, t } from '../utils/i18n.js';
 
@@ -16,15 +17,19 @@ const NAMES = { ru: 'Русский', uz: "O'zbekcha", en: 'English' };
 const safe = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
-function row({ name, title, text, href }) {
+function row({ name, title, text, href, week }) {
   const inside = `${icon(name)}<span><b>${safe(title)}</b>${text ? `<small>${safe(text)}</small>` : ''}</span>`;
+  if (week) {
+    const days = week.map((day) => `<span><span>${safe(day.name)}</span> <span>${safe(day.time)}</span></span>`).join('');
+    return `<li><div class="row">${icon(name)}<span class="week"><b>${safe(title)}</b>${days}</span></div></li>`;
+  }
   if (!href) return `<li><div class="row">${inside}</div></li>`;
   const tab = href.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"';
   return `<li><a class="row" href="${safe(href)}"${tab}>${inside}</a></li>`;
 }
 
 /** Only what the admin has filled in is shown. */
-function rows(settings, say) {
+function rows(settings, say, language) {
   const { instagram, telegram, phone, address, hours, lat, lon } = settings;
   const account = (link) => `@${link.split('/').pop()}`;
   const number = phone.match(/\+?\d[\d\s()-]{5,}/)?.[0].replace(/[^\d+]/g, '');
@@ -38,7 +43,7 @@ function rows(settings, say) {
       href: lat !== null && `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`,
     });
   }
-  if (hours) list.push({ name: 'hours', title: say('Ish vaqti'), text: hours });
+  if (hours) list.push({ name: 'hours', title: say('Ish vaqti'), text: hours, week: weekHours(hours, language) });
   return list;
 }
 
@@ -70,7 +75,7 @@ function customerReviews(settings, language) {
 ${stars}
 ${most || ''}
 ${list.length ? `<ul class="reviews">${list.join('')}</ul>
-<a class="more" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">${say("Google'dagi 5 yulduzli otzivlardan. Hammasini o'qish")}</a>` : ''}
+<a class="more" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">${say("Tanlangan 5 yulduzli otzivlar. Google'dagi hammasini o'qish")}</a>` : ''}
 </section>`;
 }
 
@@ -139,6 +144,8 @@ li + li { border-top: 1px solid #ffffff26; }
 .row { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 10px 4px; }
 .row b { display: block; font-weight: 600; }
 .row small { display: block; font-size: 15px; color: #b5b4b0; overflow-wrap: anywhere; }
+.week { flex: 1; max-width: 260px; font-variant-numeric: tabular-nums; }
+.week > span { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 15px; color: #dcdad5; }
 svg { flex: none; width: 28px; height: 28px; fill: none; stroke: #e6bd68; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 section { margin-top: 28px; }
 h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
@@ -177,7 +184,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <h1>${safe(about)}</h1>
 <a class="order" href="https://t.me/${safe(username)}?startapp">${safe(say('Buyurtma berish'))}</a>
 <ul>
-${rows(settings, say).map(row).join('\n')}
+${rows(settings, say, language).map(row).join('\n')}
 </ul>
 ${aboutUs(settings, language, photo)}
 ${customerReviews(settings, language)}

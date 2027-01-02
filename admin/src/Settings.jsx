@@ -6,7 +6,7 @@ const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
 const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
 
 const CONTACTS = [
-  ['hours', 'Ish vaqti', '10:00 – 23:00'],
+  ['hours', 'Ish vaqti', 'Du 10:00–22:00, Se–Ya 10:00–23:00'],
   ['address', 'Manzil', "ko'cha, uy, mo'ljal"],
   ['phone', 'Telefon', '+998 90 123 45 67'],
   ['instagram', 'Instagram', '@sushiwok'],
@@ -217,7 +217,7 @@ export default function Settings({ onPlaced }) {
           Mahsulotlar halol
         </label>
         <label className="wide">
-          Google'dagi 5 yulduzli otzivlar, har biri alohida qatorda. Yozgan odam rozi bo'lsin.
+          5 yulduzli haqiqiy otzivlar, har biri alohida qatorda. Yozgan odam rozi bo'lsin.
           <textarea
             rows={4} placeholder="Ismi: otziv matni"
             value={about.reviews} onChange={(e) => setAbout({ ...about, reviews: e.target.value })}

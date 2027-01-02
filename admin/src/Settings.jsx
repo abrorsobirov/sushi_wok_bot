@@ -14,6 +14,17 @@ const CONTACTS = [
 const LINKS = [['paymeLink', 'Payme', 'https://payme.uz/...'], ['clickLink', 'Click', 'https://my.click.uz/...']];
 const contactsOf = (settings) => Object.fromEntries(CONTACTS.map(([key]) => [key, settings[key]]));
 
+const NUMBERS = [
+  ['foundedYear', 'Nechanchi yilda ochilgan', 2019],
+  ['servedCount', 'Nechta kishiga xizmat qilingan', 1000],
+  ['deliveredCount', 'Nechta kishiga yetkazilgan', 500],
+  ['googleRating', 'Google xaritadagi baho', 4.2],
+  ['googleCount', 'Google baholari soni', 15],
+];
+const aboutOf = ({ halal, founder, ...settings }) => ({
+  halal, founder, ...Object.fromEntries(NUMBERS.map(([key]) => [key, settings[key] || ''])),
+});
+
 /** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
@@ -21,6 +32,7 @@ export default function Settings({ onPlaced }) {
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
   const [links, setLinks] = useState({ paymeLink: '', clickLink: '' });
   const [contacts, setContacts] = useState(null);
+  const [about, setAbout] = useState(null);
   const [place, setPlace] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
@@ -31,6 +43,7 @@ export default function Settings({ onPlaced }) {
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
     setLinks({ paymeLink: saved.paymeLink, clickLink: saved.clickLink });
     setContacts(contactsOf(saved));
+    setAbout(aboutOf(saved));
     setError('');
   };
   useEffect(() => {
@@ -69,6 +82,11 @@ export default function Settings({ onPlaced }) {
     digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
   const linksChanged = LINKS.some(([key]) => links[key].trim() !== settings[key]);
   const contactsChanged = CONTACTS.some(([key]) => contacts[key].trim() !== settings[key]);
+  const aboutTyped = {
+    halal: about.halal, founder: about.founder.trim(),
+    ...Object.fromEntries(NUMBERS.map(([key]) => [key, Number(about[key])])),
+  };
+  const aboutChanged = Object.keys(aboutTyped).some((key) => aboutTyped[key] !== settings[key]);
   const typed = { deliveryPerKm: Number(delivery.perKm), deliveryMaxKm: Number(delivery.maxKm) };
 
   return (
@@ -164,6 +182,39 @@ export default function Settings({ onPlaced }) {
           </label>
         ))}
         {contactsChanged && <button>Saqlash</button>}
+      </form>
+      <form
+        className="contacts"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(aboutTyped);
+        }}
+      >
+        <p>«Biz haqimizda»: havolalar sahifasida ko'rinadi. Faqat haqiqiy ma'lumotni yozing, bo'sh qolgani ko'rinmaydi.</p>
+        <label>
+          Asoschisi
+          <input
+            placeholder="Ismi" maxLength={60} autoComplete="off"
+            value={about.founder} onChange={(e) => setAbout({ ...about, founder: e.target.value })}
+          />
+        </label>
+        {NUMBERS.map(([key, label, example]) => (
+          <label key={key}>
+            {label}
+            <input
+              type="number" min="0" step={key === 'googleRating' ? 0.1 : 1} placeholder={`Masalan: ${example}`}
+              value={about[key]} onChange={(e) => setAbout({ ...about, [key]: e.target.value })}
+            />
+          </label>
+        ))}
+        <label className="switch">
+          <input
+            type="checkbox" role="switch" checked={about.halal}
+            onChange={(e) => setAbout({ ...about, halal: e.target.checked })}
+          />
+          Mahsulotlar halol
+        </label>
+        {aboutChanged && <button>Saqlash</button>}
       </form>
       <div className="line">
         {lat === null ? (

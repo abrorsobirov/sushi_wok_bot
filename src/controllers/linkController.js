@@ -41,6 +41,36 @@ function rows(settings, say) {
   return list;
 }
 
+const count = new Intl.NumberFormat('ru-RU');
+/** The restaurant's own page on Google Maps, where its ratings can be read. */
+const GOOGLE_PAGE = 'https://www.google.com/maps/place/SUSHI+WOK+PIZZA+ANDIJON/@40.8087962,72.333896,17z/data=!4m6!3m5!1s0x38bceb3f2f5d9917:0x31ab30969c8b9923!8m2!3d40.8087962!4d72.333896';
+
+function googleStars({ googleRating: rating, googleCount }, say) {
+  if (!rating || !googleCount) return '';
+  return `<a class="rating" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">
+<span class="stars" aria-hidden="true">★★★★★<span style="width:${rating * 20}%">★★★★★</span></span>
+<b>${rating.toFixed(1).replace('.', ',')}</b><small>${say('Google xaritasida {n} ta baho', { n: googleCount })}</small></a>`;
+}
+
+function aboutUs(settings, language) {
+  const { halal, foundedYear, founder, servedCount, deliveredCount } = settings;
+  const say = (text, values) => safe(t(language, text, values));
+  const facts = [
+    foundedYear && say("{year}-yildan beri Andijonda ishlaymiz.", { year: foundedYear }),
+    founder && say('Asoschimiz: {name}.', { name: founder }),
+    halal && say('Mahsulotlarimiz halol.'),
+  ].filter(Boolean);
+  const numbers = [[servedCount, 'kishiga xizmat qildik'], [deliveredCount, 'kishiga yetkazib berdik']].filter(([n]) => n);
+  const stars = googleStars(settings, say);
+  if (!facts.length && !numbers.length && !stars) return '';
+  return `<section>
+<h2>${say('Biz haqimizda')}</h2>
+${facts.length ? `<p>${facts.join(' ')}</p>` : ''}
+${numbers.length ? `<dl>${numbers.map(([n, text]) => `<div><dt>${say(text)}</dt><dd>${count.format(n)}</dd></div>`).join('')}</dl>` : ''}
+${stars}
+</section>`;
+}
+
 export function linkPage({ settings, language, username, site = '' }) {
   const say = (text) => t(language, text);
   const about = say('Sushi va wok yetkazib berish, Andijon');
@@ -88,6 +118,17 @@ li + li { border-top: 1px solid #ffffff26; }
 .row b { display: block; font-weight: 600; }
 .row small { display: block; font-size: 15px; color: #b5b4b0; overflow-wrap: anywhere; }
 svg { flex: none; width: 28px; height: 28px; fill: none; stroke: #e6bd68; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+section { margin-top: 28px; }
+h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+section p { margin: 0; color: #dcdad5; }
+dl { display: flex; gap: 20px; margin: 20px 0 0; }
+dl div { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+dt { color: #b5b4b0; font-size: 15px; }
+dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: nowrap; }
+.rating { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-height: 44px; margin-top: 16px; }
+.rating small { font-size: 15px; color: #b5b4b0; text-decoration: underline; text-underline-offset: 3px; }
+.stars { position: relative; font-size: 22px; line-height: 1; white-space: nowrap; color: #4b4c52; }
+.stars span { position: absolute; left: 0; top: 0; overflow: hidden; color: #e6bd68; }
 nav { display: flex; justify-content: center; gap: 4px; margin-top: 24px; font-size: 15px; color: #b5b4b0; }
 nav a { padding: 11px 12px; }
 nav [aria-current] { color: #f7f5f0; font-weight: 600; }
@@ -106,6 +147,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <ul>
 ${rows(settings, say).map(row).join('\n')}
 </ul>
+${aboutUs(settings, language)}
 <nav aria-label="${safe(say('Til'))}">${languages}</nav>
 </main>
 <script>

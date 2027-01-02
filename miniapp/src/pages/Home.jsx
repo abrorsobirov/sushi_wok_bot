@@ -1,3 +1,4 @@
+import { TrackerBar } from '../components/Tracker.jsx';
 import { toSections } from '../api.js';
 import Brand from '../components/Brand.jsx';
 import { Dish } from '../components/Dish.jsx';
@@ -10,7 +11,7 @@ const STEPS = [
   ['Rohatlaning', "Kuryer bog'lanadi va taomni olib keladi."],
 ];
 
-export default function Home({ me, dishes, cart, onOpen, onAdd, onTab }) {
+export default function Home({ me, order, dishes, cart, onOpen, onAdd, onTab }) {
   const sections = toSections(dishes);
   const [first, favourites] = sections[0] ?? ['', []];
   const stories = sections[1]?.[1] ?? favourites;
@@ -18,6 +19,7 @@ export default function Home({ me, dishes, cart, onOpen, onAdd, onTab }) {
   return (
     <div className="home">
       <header className="hero">
+        {order && <TrackerBar order={order} onClick={() => onTab('profile')} />}
         <Brand />
         {favourites[0] && <img src={favourites[0].imageUrl} alt="" width="640" height="480" />}
         <h1>Sushi <span>san'ati</span></h1>

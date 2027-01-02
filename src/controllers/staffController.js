@@ -3,9 +3,10 @@ import {
   BadRequest, createStaffCode, hashPassword, isAdminPassword, isPassword, parseId, readStaffCode,
 } from '../middlewares/auth.middleware.js';
 import { Cashier } from '../models/Cashier.js';
+import { Order } from '../models/Order.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
-import { orderButtons } from './deliveryController.js';
+import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
 
 const MIN_PASSWORD = 8;
 const ADMIN = 0; // Cashier ids start at 1.
@@ -97,13 +98,39 @@ export function orderText(order, user, settings) {
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
 
+/** A button under an order's message in a staff member's chat: a delivery time or the next stage. */
+export async function orderFromBot(ctx) {
+  const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
+  const chat = BigInt(ctx.chat?.id ?? 0);
+  if (settings.adminChatId !== chat && !cashiers.some((c) => c.chatId === chat)) {
+    return ctx.answerCallbackQuery({ text: "Sizga ruxsat yo'q.", show_alert: true });
+  }
+  const [, action, orderId, value, to] = ctx.match;
+  const id = Number(orderId);
+  const done = action === 'ok' ? await acceptOrder(id, Number(value)) : await moveOrder(id, value, to);
+  const order = await Order.byId(id);
+  if (!order) return ctx.answerCallbackQuery({ text: 'Bu zakaz topilmadi.' });
+  // Someone else may have moved the order since, so the message always shows where it is now.
+  const state = `▶️ ${stageName(order.status)}${order.minutes ? `, ${timeText(order.minutes)}` : ''}`;
+  await ctx.answerCallbackQuery({ text: done ? state : `Oldin o'zgartirilgan. ${state}` });
+  try {
+    await ctx.editMessageText(`${orderText(order, order.user, settings).slice(0, 4000)}\n\n${state}`, {
+      reply_markup: orderButtons(order),
+      link_preview_options: { is_disabled: true },
+    });
+  } catch (error) {
+    // Telegram refuses an edit that changes nothing, as after a double tap.
+    if (!/not modified/.test(error.message)) throw error;
+  }
+}
+
 /** Tells the admin and every cashier. The order is already saved, so nothing here may fail it. */
 export async function notifyStaff(order, user) {
   try {
     const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
     const chats = new Set([settings.adminChatId, ...cashiers.map((c) => c.chatId)].filter(Boolean));
     const text = orderText(order, user, settings);
-    const reply_markup = orderButtons(order.id);
+    const reply_markup = orderButtons(order);
     const sent = await Promise.allSettled([...chats].map((chat) =>
       bot.api.sendMessage(Number(chat), text, { reply_markup, link_preview_options: { is_disabled: true } })));
     for (const { reason } of sent) if (reason) console.error('Xodimga xabar yuborilmadi:', reason.message);

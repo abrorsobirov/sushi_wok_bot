@@ -7,7 +7,7 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
-import { acceptOrder } from './deliveryController.js';
+import { acceptOrder, moveOrder } from './deliveryController.js';
 
 const MAX_PRICE = 100_000_000;
 
@@ -70,18 +70,14 @@ export async function listOrders(req, res) {
 }
 
 export async function updateOrder(req, res) {
-  const { status, paid, minutes, again } = req.body ?? {};
-  if (minutes !== undefined) {
-    if (!await acceptOrder(parseId(req.params.id), minutes, again === true)) {
-      throw new BadRequest("Bu zakazning holatini boshqa xodim o'zgartirdi. Qaytadan qarang.");
-    }
-    return res.json({ ok: true });
-  }
-  if (typeof paid === 'boolean') {
-    return res.json(await Order.setTransferred(parseId(req.params.id), paid));
-  }
-  if (!['kutilmoqda', 'yetkazildi'].includes(status)) throw new BadRequest("Noto'g'ri holat.");
-  res.json(await Order.setStatus(parseId(req.params.id), status));
+  const { status, from, paid, minutes, again } = req.body ?? {};
+  const id = parseId(req.params.id);
+  if (typeof paid === 'boolean') return res.json(await Order.setTransferred(id, paid));
+  const done = minutes === undefined
+    ? await moveOrder(id, from, status)
+    : await acceptOrder(id, minutes, again === true);
+  if (!done) throw new BadRequest("Bu zakazning holatini boshqa xodim o'zgartirdi. Qaytadan qarang.");
+  res.json({ ok: true });
 }
 
 export function parseSettings(body) {

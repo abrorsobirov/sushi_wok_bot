@@ -7,6 +7,7 @@ import Onboarding from './pages/Onboarding.jsx';
 import Profile from './pages/Profile.jsx';
 import Icon from './components/Icon.jsx';
 import ProductSheet from './components/ProductSheet.jsx';
+import { isFresh, useOrders } from './orders.js';
 import { useStored } from './storage.js';
 import { tapFeedback } from './telegram.js';
 
@@ -26,6 +27,7 @@ export default function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [opened, setOpened] = useState(null);
+  const history = useOrders(data !== null);
 
   const closeSheet = useCallback(() => setOpened(null), []);
 
@@ -90,6 +92,7 @@ export default function App() {
         {tab === 'home' && (
           <Home
             me={data.me}
+            order={history.orders?.find(isFresh)}
             dishes={dishes}
             cart={cart}
             onOpen={setOpened}
@@ -110,6 +113,7 @@ export default function App() {
             onDone={(phone) => {
               setCart({});
               setData((old) => ({ ...old, me: { ...old.me, phone } }));
+              history.load();
               setTab('profile');
             }}
           />
@@ -117,6 +121,7 @@ export default function App() {
         {tab === 'profile' && (
           <Profile
             data={data}
+            history={history}
             onRepeat={(items) => {
               setCart(Object.fromEntries(items.map((i) => [i.id, i.qty])));
               setTab('cart');

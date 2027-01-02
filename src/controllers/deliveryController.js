@@ -2,23 +2,51 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
-import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
-import { Settings } from '../models/Settings.js';
 
 /** Delivery times in minutes that staff may promise. */
 export const TIMES = [30, 40, 60, 90];
 
+/** What an order goes through, with the staff's button that leads there. */
+export const STAGES = [
+  { status: 'kutilmoqda', name: 'Yangi zakaz' },
+  { status: 'tasdiqlandi', name: 'Tayyorlanmoqda' },
+  { status: 'kuryer', name: 'Kuryer kutilmoqda', button: '🍣 Tayyor, kuryer kutilmoqda' },
+  { status: 'yolda', name: "Kuryer yo'lda", button: "🚗 Kuryer yo'lga chiqdi" },
+  { status: 'yetkazildi', name: 'Yetkazildi', button: '🏁 Yetkazildi' },
+];
+const stageIndex = (status) => STAGES.findIndex((stage) => stage.status === status);
+export const stageName = (status) => STAGES[stageIndex(status)].name;
+
 export const timeText = (minutes) =>
   (minutes < 60 ? `${minutes} daqiqa` : `${String(minutes / 60).replace('.', ',')} soat`);
 
-export function orderButtons(orderId) {
+/** What staff can do next with an order, as buttons under its message in the bot. */
+export function orderButtons({ id, status }) {
   const keyboard = new InlineKeyboard();
-  TIMES.forEach((minutes, i) => {
-    keyboard.text(`✅ ${timeText(minutes)}`, `ok:${orderId}:${minutes}`);
-    if (i % 2) keyboard.row();
-  });
+  const at = stageIndex(status);
+  if (at === 0) {
+    TIMES.forEach((minutes, i) => {
+      keyboard.text(`✅ ${timeText(minutes)}`, `ok:${id}:${minutes}`);
+      if (i % 2) keyboard.row();
+    });
+  } else {
+    const next = STAGES[at + 1];
+    if (next) keyboard.text(next.button, `st:${id}:${status}:${next.status}`).row();
+    keyboard.text('↩️ Orqaga', `st:${id}:${status}:${STAGES[at - 1].status}`);
+  }
   return keyboard.url('Admin Panel', `${config.miniAppUrl}/admin`);
+}
+
+/** The order has already changed, and the app shows it too, so a failed message fails nothing. */
+async function tellCustomer(order, text) {
+  try {
+    await bot.api.sendMessage(Number(order.user.telegramId), text, {
+      reply_markup: new InlineKeyboard().webApp('Zakazni kuzatish', config.miniAppUrl),
+    });
+  } catch (error) {
+    console.error('Mijozga xabar yuborilmadi:', error.message);
+  }
 }
 
 /**
@@ -28,39 +56,27 @@ export function orderButtons(orderId) {
  */
 export async function acceptOrder(id, minutes, again = false) {
   if (!TIMES.includes(minutes)) throw new BadRequest('Yetkazish vaqtini tanlang.');
-  if (!await Order.accept(id, minutes, again ? 'tasdiqlandi' : 'kutilmoqda')) return false;
-  const order = await Order.byId(id);
-  try {
-    await bot.api.sendMessage(
-      Number(order.user.telegramId),
-      again
-        ? `🕒 №${id} buyurtmangiz vaqti o'zgardi.\nEndi taxminan ${timeText(minutes)}da yetib boradi.`
-        : `✅ №${id} buyurtmangiz tasdiqlandi!\nTaxminan ${timeText(minutes)}da yetib boradi 🍣`,
-    );
-  } catch (error) {
-    // Accepted all the same: the customer also sees the time in the app.
-    console.error('Mijozga xabar yuborilmadi:', error.message);
-  }
+  if (!await (again ? Order.setTime(id, minutes) : Order.accept(id, minutes))) return false;
+  await tellCustomer(await Order.byId(id), again
+    ? `🕒 №${id} buyurtmangiz vaqti o'zgardi.\nEndi taxminan ${timeText(minutes)}da yetib boradi.`
+    : `✅ №${id} buyurtmangiz tasdiqlandi, tayyorlanmoqda!\nTaxminan ${timeText(minutes)}da yetib boradi 🍣`);
   return true;
 }
 
-/** A time button under the new-order message in a staff member's chat. */
-export async function acceptFromBot(ctx) {
-  const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
-  const chat = BigInt(ctx.chat?.id ?? 0);
-  const cashier = cashiers.find((c) => c.chatId === chat);
-  if (!cashier && settings.adminChatId !== chat) {
-    return ctx.answerCallbackQuery({ text: 'Sizga ruxsat yo\'q.', show_alert: true });
+/**
+ * Moves an order one stage on, or one back after a wrong tap.
+ * Resolves to false if it was no longer at `from`, for example moved by someone else.
+ */
+export async function moveOrder(id, from, to) {
+  const [a, b] = [stageIndex(from), stageIndex(to)];
+  // Accepting needs a delivery time: see acceptOrder.
+  if (a < 0 || b < 0 || Math.abs(a - b) !== 1 || a === 0) throw new BadRequest("Noto'g'ri holat.");
+  if (!await Order.move(id, from, to)) return false;
+  if (b > a && to === 'yolda') {
+    await tellCustomer(await Order.byId(id), `🚗 №${id} buyurtmangiz yo'lga chiqdi. Kuryer sizga kelyapti!`);
   }
-  const [id, minutes] = [Number(ctx.match[1]), Number(ctx.match[2])];
-  const accepted = await acceptOrder(id, minutes);
-  const order = accepted ? { minutes } : await Order.byId(id);
-  const state = accepted
-    ? `✅ ${cashier?.name ?? 'Admin'} tasdiqladi: ${timeText(minutes)}`
-    : order?.minutes ? `✅ Oldin tasdiqlangan: ${timeText(order.minutes)}` : 'Bu zakazni endi tasdiqlab bo\'lmaydi.';
-  await ctx.answerCallbackQuery({ text: accepted ? 'Tasdiqlandi, mijozga xabar yuborildi.' : state });
-  await ctx.editMessageText(`${ctx.msg.text ?? ''}\n\n${state}`.slice(-4096), {
-    reply_markup: new InlineKeyboard().url('Admin Panel', `${config.miniAppUrl}/admin`),
-    link_preview_options: { is_disabled: true },
-  });
+  if (b > a && to === 'yetkazildi') {
+    await tellCustomer(await Order.byId(id), `🏁 №${id} buyurtmangiz yetkazildi. Yoqimli ishtaha! 🍣`);
+  }
+  return true;
 }

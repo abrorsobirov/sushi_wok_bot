@@ -8,7 +8,7 @@ process.env.CLICK_TOKEN = '';
 const { parseSettings } = await import('../src/controllers/adminController.js');
 const { parseOrder } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
-const { acceptOrder, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
+const { acceptOrder, moveOrder, orderButtons, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
 const { orderText } = await import('../src/controllers/staffController.js');
 const { distanceKm, pointOf } = await import('../src/utils/distance.js');
 
@@ -80,4 +80,15 @@ test("the customer's comment reaches the staff", () => {
   const user = { name: 'Ali', phone: '+998901234567' };
   assert.ok(orderText({ ...order, comment }, user, { lat: null }).startsWith('🔔 Yangi zakaz №7\n💬 Izoh: Eshik kodi 25\n\nFri × 1'));
   assert.ok(orderText({ ...order, comment: '' }, user, { lat: null }).startsWith('🔔 Yangi zakaz №7\n\nFri × 1'));
+});
+
+test('an order moves one stage at a time', async () => {
+  // Each is refused before the database is asked.
+  for (const [from, to] of [
+    ['kutilmoqda', 'tasdiqlandi'], ['tasdiqlandi', 'yetkazildi'], ['yolda', 'yolda'], [undefined, 'yolda'], ['yolda', 'x'],
+  ]) await assert.rejects(moveOrder(1, from, to), /holat/);
+  const data = (status) => orderButtons({ id: 7, status }).inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean);
+  assert.deepEqual(data('kutilmoqda'), ['ok:7:30', 'ok:7:40', 'ok:7:60', 'ok:7:90']);
+  assert.deepEqual(data('kuryer'), ['st:7:kuryer:yolda', 'st:7:kuryer:tasdiqlandi']);
+  assert.deepEqual(data('yetkazildi'), ['st:7:yetkazildi:yolda']);
 });

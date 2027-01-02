@@ -1,28 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { api, money, PAYMENTS } from '../api.js';
 import CardNumber from '../components/CardNumber.jsx';
+import { Tracker } from '../components/Tracker.jsx';
+import { isActive, stageName } from '../orders.js';
 import { canPayOnline, openInvoice } from '../telegram.js';
 
-const STATUS = { kutilmoqda: 'Kutilmoqda', tasdiqlandi: 'Tasdiqlandi', yetkazildi: 'Yetkazildi' };
 const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
-const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
-const REFRESH_MS = 20000;
 
-export default function Profile({ data, onRepeat }) {
-  const [orders, setOrders] = useState(null);
-  const [error, setError] = useState('');
-
-  const load = useCallback(() => {
-    setError('');
-    api('/orders').then(setOrders, (e) => setError(e.message));
-  }, []);
+export default function Profile({ data, history, onRepeat }) {
+  const { orders, error, setError, load } = history;
   useEffect(() => {
     load();
-    // The cashier may accept the order while the customer is looking.
-    const timer = setInterval(() => {
-      if (!document.hidden) api('/orders').then(setOrders, () => {});
-    }, REFRESH_MS);
-    return () => clearInterval(timer);
   }, [load]);
 
   const pay = async (id) => {
@@ -58,12 +46,10 @@ export default function Profile({ data, onRepeat }) {
           <article className="order" key={order.id}>
             <p className="order-top">
               <b>№{order.id}</b>
-              <span className={`status ${order.status}`}>{STATUS[order.status]}</span>
+              <span className={`status ${order.status}`}>{stageName(order)}</span>
             </p>
             <p className="muted">{date.format(new Date(order.createdAt))}</p>
-            {order.status === 'tasdiqlandi' && (
-              <p><b>Taxminan {clock.format(new Date(order.acceptedAt).getTime() + order.minutes * 60000)} gacha yetib boradi</b></p>
-            )}
+            {isActive(order) && <Tracker order={order} />}
             <ul>{order.items.map((i) => <li key={i.id}>{i.name} × {i.qty}</li>)}</ul>
             {order.comment && <p className="muted comment">Izoh: {order.comment}</p>}
             {order.deliveryFee > 0 && <p className="muted">Yetkazib berish: {money(order.deliveryFee)}</p>}

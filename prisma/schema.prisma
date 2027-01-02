@@ -8,7 +8,9 @@ datasource db {
 
 enum OrderStatus {
   kutilmoqda
-  tasdiqlandi
+  tasdiqlandi /// Accepted and being prepared.
+  kuryer /// Ready, waiting for the courier.
+  yolda
   yetkazildi
 }
 

@@ -10,6 +10,13 @@ const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga
 const km = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 const TIMES = [[30, '30 daqiqa'], [40, '40 daqiqa'], [60, '1 soat'], [90, '1,5 soat']];
+const STAGES = [
+  ['kutilmoqda', 'Yangi zakaz'],
+  ['tasdiqlandi', 'Tayyorlanmoqda'],
+  ['kuryer', 'Kuryer kutilmoqda', 'Tayyor, kuryer kutilmoqda'],
+  ['yolda', "Kuryer yo'lda", "Kuryer yo'lga chiqdi"],
+  ['yetkazildi', 'Yetkazildi', 'Yetkazildi'],
+];
 const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
 const arrival = (o) => clock.format(new Date(o.acceptedAt).getTime() + o.minutes * 60000);
 
@@ -19,6 +26,35 @@ function Times({ title, onPick }) {
       <span>{title}</span>
       {TIMES.map(([minutes, text]) => <button key={minutes} onClick={() => onPick(minutes)}>{text}</button>)}
     </div>
+  );
+}
+
+/** Where the order is, one button for what comes next, and a way back after a wrong click. */
+function Stage({ order, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const at = STAGES.findIndex(([status]) => status === order.status);
+  const next = STAGES[at + 1];
+  const act = async (changes) => {
+    setBusy(true);
+    await onChange(changes);
+    setBusy(false);
+  };
+  const move = (status) => act({ from: order.status, status });
+  const moving = at > 0 && next;
+  return (
+    <fieldset className="stage" disabled={busy}>
+      <b className={`state ${order.status}`}>{STAGES[at][1]}</b>
+      {moving && order.minutes && <div className="muted">≈ {arrival(order)} gacha</div>}
+      {at === 0 && <Times title="Necha daqiqada boradi?" onPick={(minutes) => act({ minutes })} />}
+      {moving && <button className="button" onClick={() => move(next[0])}>{next[2]}</button>}
+      {moving && (
+        <details key={order.acceptedAt}>
+          <summary>Vaqtni o'zgartirish</summary>
+          <Times title="Hozirdan boshlab:" onPick={(minutes) => act({ minutes, again: true })} />
+        </details>
+      )}
+      {at > 0 && <button className="back" onClick={() => move(STAGES[at - 1][0])}>Orqaga qaytarish</button>}
+    </fieldset>
   );
 }
 
@@ -67,6 +103,7 @@ export default function Orders({ isAdmin }) {
       await api(`/orders/${id}`, 'PATCH', changes);
       await load();
     } catch (e) {
+      await load(); // Shows what another person changed.
       setError(e.message);
     }
   };
@@ -102,26 +139,7 @@ export default function Orders({ isAdmin }) {
                   </td>
                   <td><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></td>
                   <td>
-                    {o.status === 'kutilmoqda' && (
-                      <Times title="Necha daqiqada boradi?" onPick={(minutes) => change(o.id, { minutes })} />
-                    )}
-                    <select
-                      className={o.status} value={o.status} aria-label={`№${o.id} holati`}
-                      onChange={(e) => change(o.id, { status: e.target.value })}
-                    >
-                      <option value="kutilmoqda">Kutilmoqda</option>
-                      {o.status === 'tasdiqlandi' && <option value="tasdiqlandi">Tasdiqlandi</option>}
-                      <option value="yetkazildi">Yetkazildi</option>
-                    </select>
-                    {o.status === 'tasdiqlandi' && (
-                      <>
-                        <div className="muted nowrap">≈ {arrival(o)} gacha</div>
-                        <details key={o.acceptedAt}>
-                          <summary>Vaqtni o'zgartirish</summary>
-                          <Times title="Hozirdan boshlab:" onPick={(minutes) => change(o.id, { minutes, again: true })} />
-                        </details>
-                      </>
-                    )}
+                    <Stage order={o} onChange={(changes) => change(o.id, changes)} />
                   </td>
                 </tr>
               ))}

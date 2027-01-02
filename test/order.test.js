@@ -224,3 +224,9 @@ test("payment links lead only to Payme's and Click's own sites", async () => {
     'https://click.uz/a', 'javascript:alert(1)',
   ]) assert.throws(() => parseSettings({ paymeLink }), /havolasi/, paymeLink);
 });
+
+test('only the bare word opens the staff sign-in', async () => {
+  const { roleIn } = await import('../src/controllers/loginController.js');
+  assert.deepEqual(['admin', ' Админ ', '/admin', 'Kassir', 'КАССИР.'].map(roleIn), ['admin', 'admin', 'admin', 'kassir', 'kassir']);
+  assert.deepEqual(["Kassir, sous qo'shib berasizmi?", 'administrator', '', 'menyu'].map(roleIn), [null, null, null, null]);
+});

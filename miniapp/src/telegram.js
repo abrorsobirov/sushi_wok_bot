@@ -23,6 +23,18 @@ export function askPhone() {
   });
 }
 
+/**
+ * Someone who opened the app from a link never pressed Start, and the bot can't write to them about
+ * the order until they allow it. Resolves whatever they answer.
+ */
+export function askToWrite() {
+  return new Promise((resolve) => {
+    const user = telegram?.initDataUnsafe?.user;
+    if (!user || user.allows_write_to_pm || !telegram.isVersionAtLeast('6.9')) return resolve();
+    telegram.requestWriteAccess(() => resolve());
+  });
+}
+
 /** Resolves to { lat, lon }, or null if location isn't available. */
 export function askLocation() {
   return new Promise((resolve) => {

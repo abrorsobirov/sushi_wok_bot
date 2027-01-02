@@ -32,7 +32,7 @@ export default function BotAlerts() {
         {!inBot && url && (
           <>
             <a className="primary button" href={url} target="_blank" rel="noreferrer">Telegramni ochish</a>
-            <span>Botda «Start» tugmasini bosing.</span>
+            <span>Botda «Start» tugmasini bosing. Yoki botga «admin» yoki «kassir» deb yozib, parolingizni kiriting.</span>
           </>
         )}
       </div>

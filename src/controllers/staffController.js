@@ -11,7 +11,7 @@ import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
 
 const MIN_PASSWORD = 8;
-const ADMIN = 0; // Cashier ids start at 1.
+export const ADMIN = 0; // Cashier ids start at 1.
 const PAYMENTS = { naqd: 'Naqd', karta: "Kartaga o'tkazma", payme: 'Payme', click: 'Click' };
 const spaced = (number) => String(number).replace(/\B(?=(\d{3})+$)/g, ' ');
 
@@ -77,11 +77,36 @@ export async function joinBot(ctx) {
   if (id === null || (id !== ADMIN && !cashier)) {
     return ctx.reply("Havola eskirgan. Admin Panel'da «Zakazlar botga kelsin» tugmasini qayta bosing.");
   }
-  await saveChat(id, BigInt(ctx.chat.id));
-  await ctx.reply(`✅ ${cashier?.name ?? 'Admin'}, ulandingiz. Yangi zakazlar shu yerga keladi.`);
+  await connectStaff(ctx, id, cashier);
+}
+
+const tell = (chat, text) =>
+  bot.api.sendMessage(Number(chat), text).catch((error) => console.error('Xodimga xabar yuborilmadi:', error.message));
+
+/** From now on new orders come to this chat. Those who should know about it are told. */
+export async function connectStaff(ctx, id, cashier, note = '') {
+  const chat = BigInt(ctx.chat.id);
+  const name = cashier?.name ?? 'Admin';
+  const before = cashier ? cashier.chatId : (await Settings.get()).adminChatId;
+  await saveChat(id, chat);
+  await ctx.reply(`✅ ${name}, ulandingiz. Yangi zakazlar shu yerga keladi.\n\nTo'xtatish uchun: /chiqish${note}`);
+  const [settings, orders, chats] = await Promise.all([Settings.get(), Order.waiting(), staffChats()]);
+  if (before && before !== chat && !chats.includes(before)) {
+    await tell(before, `⚠️ ${name} boshqa Telegramdan ulandi, endi zakazlar bu yerga kelmaydi. Buni siz qilmagan bo'lsangiz, parolni almashtiring.`);
+  }
+  if (cashier && settings.adminChatId && settings.adminChatId !== chat) {
+    await tell(settings.adminChatId, `👤 Kassir ${name} botga ulandi.`);
+  }
   // Orders from before would otherwise be seen only in the panel.
-  const [settings, orders] = await Promise.all([Settings.get(), Order.waiting()]);
   for (const order of orders) await sendOrder(ctx.chat.id, order, order.user, settings);
+}
+
+/** Resolves to false if nobody got orders in this chat. */
+export async function leaveChat(chatId) {
+  const chat = BigInt(chatId);
+  const isAdmin = (await Settings.get()).adminChatId === chat;
+  if (isAdmin) await saveChat(ADMIN, null);
+  return await Cashier.leave(chat) > 0 || isAdmin;
 }
 
 export function orderText(order, user, settings) {

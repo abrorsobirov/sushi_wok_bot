@@ -236,6 +236,8 @@ main > h2 { margin: 28px 0 12px; }
 .status.yetkazildi { background: #e0f5e8; color: #14663a; }
 
 /* RU | UZ | EN */
+.total + .hint { margin-bottom: 16px; }
+.title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .languages { display: flex; flex: none; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .languages button { min-width: 42px; height: 36px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .languages [aria-pressed='true'] { background: #e3b85c; color: #17181b; }

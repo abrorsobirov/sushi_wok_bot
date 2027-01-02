@@ -30,9 +30,20 @@ export const paymentName = (id) =>
   ({ naqd: t('Naqd'), payme: 'Payme', click: 'Click', karta: t("Kartaga o'tkazma") })[id];
 
 const digits = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
-export const money = (n) => `${digits(n)} ${t("so'm")}`;
-/** A price without the currency, as in the printed menu. */
-export const price = digits;
+/** What is paid: the restaurant takes so'm. */
+export const som = (n) => `${digits(n)} ${t("so'm")}`;
+
+let currency = 'uzs';
+let dollar = null;
+/** Called before the app draws prices. rate is the so'm in a dollar, or null if it isn't known. */
+export function setCurrency(next, rate) {
+  currency = next;
+  dollar = rate;
+}
+export const hasDollars = () => dollar !== null;
+export const currentCurrency = () => (currency === 'usd' && hasDollars() ? 'usd' : 'uzs');
+/** A price in the currency the customer chose. */
+export const money = (n) => (currentCurrency() === 'usd' ? `$${(n / dollar).toFixed(2)}` : som(n));
 
 export const cardDigits = (number) => number.replace(/(\d{4})(?=\d)/g, '$1 ');
 

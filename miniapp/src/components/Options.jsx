@@ -1,5 +1,5 @@
 import { t } from '../i18n.js';
-import { price } from '../api.js';
+import { money } from '../api.js';
 
 /** The price, or one price per size to choose from. */
 export default function Options({ dish, chosen, cart, onChoose }) {
@@ -7,9 +7,9 @@ export default function Options({ dish, chosen, cart, onChoose }) {
     const { newPrice, oldPrice, size } = dish.options[0];
     return (
       <p className="price">
-        <b className="pill">{price(newPrice)}</b>
+        <b className="pill">{money(newPrice)}</b>
         {size && <span>{size}</span>}
-        {oldPrice > newPrice && <s>{price(oldPrice)}</s>}
+        {oldPrice > newPrice && <s>{money(oldPrice)}</s>}
       </p>
     );
   }
@@ -21,7 +21,7 @@ export default function Options({ dish, chosen, cart, onChoose }) {
           className={`pill ${p.id === chosen.id ? 'on' : ''}`} onClick={() => onChoose(p)}
         >
           <span>{p.size}{p !== chosen && cart[p.id] > 0 && ` × ${cart[p.id]}`}</span>
-          <b>{price(p.newPrice)}</b>
+          <b>{money(p.newPrice)}</b>
         </button>
       ))}
     </div>

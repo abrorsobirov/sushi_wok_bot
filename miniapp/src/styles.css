@@ -320,7 +320,10 @@ main > h2 { margin: 28px 0 12px; }
   .chips { border-bottom: 1px solid #ffffff1f; }
   .chips button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0 8px; background: none; color: var(--text); }
   .chips .on { color: var(--accent); border-color: var(--accent); }
-  .tabs .active { color: var(--accent); background: none; border-color: transparent; }
+  /* See-through: the dishes show behind it, dark enough for the words to stay readable. */
+  .tabs { background: #111214a8; border-color: #ffffff38; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .tabs button { color: #fff; font-weight: 500; text-shadow: 0 1px 3px #000000b3; }
+  .tabs .active { color: #ffd98a; background: none; border-color: transparent; }
 
   .tiles, .grid { gap: 10px 8px; }
   .tiles button, .dish, .list li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -348,7 +351,7 @@ main > h2 { margin: 28px 0 12px; }
 }
 
 [data-background='dark'] {
-  .tabs { background: #1f2024; }
+  .tabs { background: #2b2c31a3; }
   .button.light { color: var(--text); border-color: #ffffff59; }
   .order-bar, .pay label:has(:checked) { color: #17181b; }
   /* Photos melt into their cards. */

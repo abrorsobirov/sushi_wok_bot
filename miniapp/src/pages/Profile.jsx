@@ -3,6 +3,7 @@ import { api, money, paymentName } from '../api.js';
 import { itemName, t } from '../i18n.js';
 import CardNumber from '../components/CardNumber.jsx';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
+import Receipt from '../components/Receipt.jsx';
 import { Tracker } from '../components/Tracker.jsx';
 import { isActive, stageName } from '../orders.js';
 import { canPayOnline, openInvoice } from '../telegram.js';
@@ -61,11 +62,12 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
             <p className="total">{t('Jami')} <b>{money(order.total)}</b></p>
             <p className="muted">
               {paymentName(order.payment)}
-              {order.payment !== 'naqd' && (unpaid ? `: ${t("to'lanmagan")}` : `: ${t("to'langan")} ✅`)}
+              {order.payment !== 'naqd' && (unpaid ? `: ${order.receiptId ? t('chek yuborildi') : t("to'lanmagan")}` : `: ${t("to'langan")} ✅`)}
             </p>
             {unpaid && order.payment === 'karta' && data.card && (
               <CardNumber card={data.card} total={order.total} />
             )}
+            {unpaid && order.payment === 'karta' && <Receipt order={order} onSent={load} />}
             {unpaid && order.payment !== 'karta' && canPayOnline && (
               <button className="button wide" onClick={() => pay(order.id)}>
                 {t("{name} orqali to'lash", { name: paymentName(order.payment) })}

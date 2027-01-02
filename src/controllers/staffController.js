@@ -4,7 +4,7 @@ import {
 } from '../middlewares/auth.middleware.js';
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
-import { Settings } from '../models/Settings.js';
+import { deliveryType, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
 
@@ -90,7 +90,8 @@ export function orderText(order, user, settings) {
     '',
     `Jami: ${spaced(order.total)} so'm`,
     order.deliveryFee > 0 && `Shundan yetkazish: ${spaced(order.deliveryFee)} so'm`,
-    `To'lov: ${PAYMENTS[order.payment]}${order.payment === 'naqd' ? '' : order.paidAt ? ", to'langan" : ", to'lanmagan"}`,
+    deliveryType(settings) === 'kassir' && "❗️ Yetkazish narxi qo'shilmagan: Admin Panel'da restoran joyi belgilanmagan",
+    `To'lov: ${PAYMENTS[order.payment]}${order.payment === 'naqd' ? '' : order.paidAt ? ", to'langan" : order.receiptId ? ', chek keldi' : ", to'lanmagan"}`,
     '',
     `Mijoz: ${user.name}, ${user.phone}`,
     `Manzil: ${order.location}`,

@@ -64,6 +64,11 @@ function Payment({ order, onTransferred }) {
     <>
       {PAYMENTS[order.payment]}{' '}
       <span className={order.paidAt ? 'paid' : 'unpaid'}>{order.paidAt ? "to'langan" : "to'lanmagan"}</span>
+      {order.receiptId && (
+        <a className="receipt" href={`/api/admin/orders/${order.id}/receipt`} target="_blank" rel="noreferrer">
+          🧾 Chekni ko'rish
+        </a>
+      )}
       {order.payment === 'karta' && (
         <button className="small" onClick={() => onTransferred(!order.paidAt)}>
           {order.paidAt ? 'Bekor qilish' : "To'landi"}

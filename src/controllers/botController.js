@@ -68,7 +68,8 @@ export async function confirmOrder({ telegramId, language }, transfer) {
     text += `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", {
       id: order.id, sum: spaced(order.total, 3),
     })}`
-      + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`;
+      + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`
+      + `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
     options.reply_markup = new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), settings.cardNumber);
   }
   try {

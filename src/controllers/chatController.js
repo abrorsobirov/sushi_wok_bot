@@ -2,7 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { Order } from '../models/Order.js';
-import { deliveryFee, Settings } from '../models/Settings.js';
+import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { t } from '../utils/i18n.js';
 import { topicOf } from '../utils/questions.js';
@@ -48,8 +48,13 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
       });
     }
     case 'delivery': {
-      const fee = deliveryFee(settings);
-      return fee ? say("🛵 Yetkazib berish narxi: {sum} so'm.", { sum: spaced(fee) }) : say('🛵 Yetkazib berish hozir bepul.');
+      const type = deliveryType(settings);
+      if (type === 'kassir') return null;
+      return type === 'bepul'
+        ? say('🛵 Yetkazib berish hozir bepul.')
+        : say("🛵 Yetkazib berish: 1 km uchun {sum} so'm, eng kami ham shu. Savatchada joylashuvingizni belgilasangiz, aniq narxi chiqadi.", {
+          sum: spaced(settings.deliveryPerKm),
+        });
     }
     case 'payment': {
       const ways = [

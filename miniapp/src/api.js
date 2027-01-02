@@ -2,17 +2,19 @@ import { currentLanguage, t } from './i18n.js';
 import { telegram } from './telegram.js';
 
 export async function api(path, body) {
+  // A file goes as it is.
+  const isFile = body instanceof Blob;
   let response;
   try {
     response = await fetch(`/api${path}`, {
       method: body ? 'POST' : 'GET',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': isFile ? body.type : 'application/json',
         'X-Telegram-Init-Data': telegram?.initData ?? '',
         'X-Language': currentLanguage(),
         'ngrok-skip-browser-warning': '1',
       },
-      body: body && JSON.stringify(body),
+      body: isFile ? body : body && JSON.stringify(body),
     });
   } catch {
     throw new Error(t("Internet aloqasi yo'q. Qayta urinib ko'ring."));

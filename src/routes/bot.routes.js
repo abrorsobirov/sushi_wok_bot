@@ -1,6 +1,7 @@
 import { languageFromBot, saveContact, start } from '../controllers/botController.js';
 import { chatButton, chatMessage, textOnly } from '../controllers/chatController.js';
 import { checkPayment, savePayment } from '../controllers/paymentController.js';
+import { paidFromBot, receiptFromBot } from '../controllers/receiptController.js';
 import { orderFromBot } from '../controllers/staffController.js';
 
 export function registerBotRoutes(bot) {
@@ -9,8 +10,10 @@ export function registerBotRoutes(bot) {
   chat.on('message:contact', saveContact);
   chat.on('message:successful_payment', savePayment);
   chat.on('message:text', chatMessage);
-  chat.on(['message:photo', 'message:voice', 'message:video', 'message:video_note', 'message:document', 'message:audio'], textOnly);
+  chat.on(['message:photo', 'message:document'], receiptFromBot);
+  chat.on(['message:voice', 'message:video', 'message:video_note', 'message:audio'], textOnly);
   bot.callbackQuery(/^(ok|st):(\d{1,9}):(\w+)(?::(\w+))?$/, orderFromBot);
+  bot.callbackQuery(/^paid:(\d{1,9})$/, paidFromBot);
   bot.callbackQuery(/^lang:(ru|uz|en)$/, languageFromBot);
   bot.callbackQuery(/^q:(order|delivery|payment|hours|address|kassir)$/, chatButton);
   bot.on('pre_checkout_query', checkPayment);

@@ -74,6 +74,8 @@ model Order {
   payment     PaymentMethod @default(naqd)
   paidAt      DateTime?
   paymentId   String? // Needed by Payme or Click to refund.
+  /// Telegram's id of the picture or PDF a customer sent after a card transfer.
+  receiptId   String?
 
   @@index([userId])
 }
@@ -81,7 +83,11 @@ model Order {
 /// One row, id 1.
 model Settings {
   id           Int     @id @default(1)
-  deliveryPaid Boolean @default(false)
+  deliveryPaid Boolean @default(true)
+  deliveryPerKm Int    @default(6000)
+  /// Orders from farther away are refused.
+  deliveryMaxKm Int    @default(20)
+  /// Unused since the price depends on the distance.
   deliveryFee  Int     @default(0)
   lat          Float?
   lon          Float?

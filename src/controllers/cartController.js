@@ -2,8 +2,9 @@ import config from '../config/default.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { deliveryFee, Settings } from '../models/Settings.js';
+import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
+import { distanceKm, pointOf } from '../utils/distance.js';
 import { LANGUAGES, sizeIn } from '../utils/i18n.js';
 import { changeLanguage, confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
@@ -29,12 +30,39 @@ export async function getProducts(req, res) {
   res.json({
     products,
     upsellId: upsell?.id ?? null,
-    deliveryFee: deliveryFee(settings),
+    delivery: {
+      type: deliveryType(settings),
+      perKm: settings.deliveryPerKm,
+      restaurant: settings.lat === null ? null : { lat: settings.lat, lon: settings.lon },
+    },
     payments: Object.keys(config.paymentTokens),
     card: settings.cardNumber
       ? { number: settings.cardNumber, holder: settings.cardHolder }
       : null,
   });
+}
+
+const MIN_KM = 1;
+
+/** What delivery to this point costs: { km, fee }. Without a point or the restaurant's place, km is null. */
+export function quoteDelivery(settings, point) {
+  const type = deliveryType(settings);
+  if (type === 'km' && !point) throw new BadRequest('Yetkazish narxini hisoblash uchun joylashuvingizni belgilang.');
+  if (!point || settings.lat === null) return { km: null, fee: 0 };
+  // The same rounding as staff see, so that the customer can check the price.
+  const km = Number(distanceKm(settings, point).toFixed(1));
+  if (km > settings.deliveryMaxKm) throw new BadRequest('Bu joyga yetkazib bera olmaymiz: juda uzoq.');
+  const fee = type === 'km' ? Math.round((Math.max(km, MIN_KM) * settings.deliveryPerKm) / 100) * 100 : 0;
+  return { km, fee };
+}
+
+const isPoint = (lat, lon) =>
+  Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+
+export async function getDelivery(req, res) {
+  const { lat, lon } = req.body ?? {};
+  if (!isPoint(lat, lon)) throw new BadRequest('Yetkazish narxini hisoblash uchun joylashuvingizni belgilang.');
+  res.json(quoteDelivery(await Settings.get(), { lat, lon }));
 }
 
 export async function getOrders(req, res) {
@@ -62,7 +90,7 @@ export function parseOrder(body) {
     throw new BadRequest("Telefon raqamini to'liq yozing, masalan +998901234567.");
   }
   const text = typeof address === 'string' ? address.trim().slice(0, 300) : '';
-  const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
+  const hasPoint = isPoint(lat, lon);
   if (!text && !hasPoint) throw new BadRequest('Manzilni yozing.');
   const point = hasPoint ? `https://maps.google.com/?q=${lat},${lon}` : '';
   return {
@@ -92,7 +120,7 @@ export async function createOrder(req, res) {
   if (payment === 'karta' && !settings.cardNumber) {
     throw new BadRequest("Kartaga o'tkazma hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
-  const fee = deliveryFee(settings);
+  const { fee } = quoteDelivery(settings, pointOf(location));
   const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
   // The customer must never pay a sum other than the one they saw.
   if (req.body.total !== total) {

@@ -6,18 +6,23 @@ import {
 import { t } from '../i18n.js';
 import Picker from '../components/Picker.jsx';
 
+const distance = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
   const [comment, setComment] = useState('');
   const [point, setPoint] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [map, setMap] = useState(null);
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
-  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, data.deliveryFee);
+  const byDistance = data.delivery.type === 'km';
+  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, quote?.fee ?? 0);
   const methods = ['naqd', ...(data.card ? ['karta'] : []), ...(canPayOnline ? data.payments : [])];
   const online = data.payments.includes(payment);
 
@@ -30,18 +35,46 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     );
   }
 
+  const deliveryText = () => {
+    if (data.delivery.type === 'bepul') return t('Bepul');
+    if (!byDistance) return t('Narxini kassir aytadi');
+    if (quote) return money(quote.fee);
+    return point ? t('Hisoblanmoqda…') : t('Joylashuvni belgilang');
+  };
   const fillPhone = async () => {
     const number = await askPhone();
     if (number) setPhone(number.startsWith('+') ? number : `+${number}`);
   };
   const fillLocation = async () => {
     const found = await askLocation();
+    if (found) await choosePoint(found);
+    else setError(t("Joylashuvni olib bo'lmadi. Xaritadan tanlang."));
+  };
+  const openMap = async () => {
+    try {
+      // The map is heavy, and most customers never open it.
+      const { default: MapPicker } = await import('../components/MapPicker.jsx');
+      setMap({ MapPicker });
+    } catch {
+      setError(t('Xarita ochilmadi. Internetni tekshiring.'));
+    }
+  };
+  const choosePoint = async (found) => {
+    setMap(null);
+    setError('');
+    setQuote(null);
     setPoint(found);
-    setError(found ? '' : t("Joylashuvni olib bo'lmadi. Manzilni yozing."));
+    try {
+      setQuote(await api('/delivery', found));
+    } catch (e) {
+      setPoint(null);
+      setError(e.message);
+    }
   };
 
   const submit = async (event) => {
     event.preventDefault();
+    if (byDistance && !quote) return setError(t('Joylashuvni belgilang'));
     setSending(true);
     setError('');
     try {
@@ -100,15 +133,26 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       <label className="field">
         {t('Manzil')}
         <input
-          type="text" autoComplete="street-address" maxLength={300} required={!point}
+          type="text" autoComplete="street-address" maxLength={300} required
           placeholder={t("Ko'cha, uy, xonadon")}
           value={address} onChange={(e) => setAddress(e.target.value)}
         />
       </label>
-      {canAskLocation && (
-        <button type="button" className="link" onClick={fillLocation}>
-          {point ? `✅ ${t('Joylashuv olindi')}` : `📍 ${t('Joylashuvni yuborish')}`}
-        </button>
+      <div className="places">
+        {canAskLocation && (
+          <button type="button" className="link" onClick={fillLocation}>📍 {t('Joylashuvni yuborish')}</button>
+        )}
+        <button type="button" className="link" onClick={openMap}>🗺 {t('Xaritadan tanlash')}</button>
+      </div>
+      {point && quote && (
+        <p className="hint" role="status">
+          ✅ {t('Joylashuv olindi')}{quote.km !== null && `: ${t('{km} km', { km: distance.format(quote.km) })}`}
+        </p>
+      )}
+      {map && (
+        <map.MapPicker
+          start={point ?? data.delivery.restaurant} onPick={choosePoint} onClose={() => setMap(null)}
+        />
       )}
 
       <label className="field">
@@ -138,8 +182,11 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       )}
 
       <p className="total delivery">
-        {t('Yetkazib berish')} <b>{data.deliveryFee ? money(data.deliveryFee) : t('Bepul')}</b>
+        {t('Yetkazib berish')} <b>{deliveryText()}</b>
       </p>
+      {byDistance && (
+        <p className="hint">{t('1 km uchun {sum}', { sum: money(data.delivery.perKm) })}</p>
+      )}
       <p className="total">{t('Jami')} <b>{money(total)}</b></p>
       {error && (
         <p className="error" role="alert">

@@ -14,7 +14,7 @@ const contactsOf = ({ hours, address, phone }) => ({ hours, address, phone });
 /** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
-  const [fee, setFee] = useState('');
+  const [delivery, setDelivery] = useState({ perKm: '', maxKm: '' });
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
   const [contacts, setContacts] = useState(null);
   const [place, setPlace] = useState('');
@@ -23,7 +23,7 @@ export default function Settings({ onPlaced }) {
 
   const show = (saved) => {
     setSettings(saved);
-    setFee(saved.deliveryFee || '');
+    setDelivery({ perKm: saved.deliveryPerKm, maxKm: saved.deliveryMaxKm });
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
     setContacts(contactsOf(saved));
     setError('');
@@ -47,7 +47,7 @@ export default function Settings({ onPlaced }) {
   const savePlace = (event) => {
     event.preventDefault();
     const found = place.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-    if (!found) return setError('Koordinatani 41.3111, 69.2797 kabi yozing.');
+    if (!found) return setError('Koordinatani 40.7821, 72.3442 kabi yozing.');
     save({ lat: Number(found[1]), lon: Number(found[2]) });
   };
 
@@ -59,11 +59,11 @@ export default function Settings({ onPlaced }) {
     );
 
   if (!settings) return error && <p className="error" role="alert">{error}</p>;
-  const { deliveryPaid, deliveryFee, lat, lon } = settings;
+  const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon } = settings;
   const cardChanged =
     digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
   const contactsChanged = CONTACTS.some(([key]) => contacts[key].trim() !== settings[key]);
-  const typed = Number(fee || 0);
+  const typed = { deliveryPerKm: Number(delivery.perKm), deliveryMaxKm: Number(delivery.maxKm) };
 
   return (
     <section className="panel delivery">
@@ -71,21 +71,31 @@ export default function Settings({ onPlaced }) {
         <label className="switch">
           <input
             type="checkbox" role="switch" checked={deliveryPaid}
-            onChange={() => save({ deliveryPaid: !deliveryPaid, ...(!deliveryPaid && { deliveryFee: typed }) })}
+            onChange={() => save({ deliveryPaid: !deliveryPaid })}
           />
-          <span>Yetkazib berish: <b>{deliveryPaid ? `pullik, ${money(deliveryFee)}` : 'bepul'}</b></span>
+          <span>Yetkazib berish: <b>{deliveryPaid ? `1 km = ${money(deliveryPerKm)}` : 'bepul'}</b></span>
         </label>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            save({ deliveryFee: typed });
+            save(typed);
           }}
         >
-          <input
-            type="number" min="0" step="1" placeholder="Narxi, so'm" aria-label="Yetkazish narxi, so'm"
-            value={fee} onChange={(e) => setFee(e.target.value)}
-          />
-          {typed !== deliveryFee && <button>Narxni saqlash</button>}
+          <label>
+            1 km narxi, so'm
+            <input
+              type="number" min="1" step="1" required
+              value={delivery.perKm} onChange={(e) => setDelivery({ ...delivery, perKm: e.target.value })}
+            />
+          </label>
+          <label>
+            Eng uzog'i, km
+            <input
+              type="number" min="1" max="500" step="1" required
+              value={delivery.maxKm} onChange={(e) => setDelivery({ ...delivery, maxKm: e.target.value })}
+            />
+          </label>
+          {(typed.deliveryPerKm !== deliveryPerKm || typed.deliveryMaxKm !== deliveryMaxKm) && <button>Saqlash</button>}
         </form>
       </div>
       <form
@@ -129,7 +139,7 @@ export default function Settings({ onPlaced }) {
       </form>
       <div className="line">
         {lat === null ? (
-          <span>Restoran joyi belgilanmagan, shuning uchun masofa ko'rinmaydi.</span>
+          <b className="unpaid">Restoran joyini belgilang! Shungacha yetkazish narxi hisoblanmaydi.</b>
         ) : (
           <span>
             Restoran joyi:{' '}
@@ -142,7 +152,7 @@ export default function Settings({ onPlaced }) {
         <form className="line" onSubmit={savePlace}>
           <button type="button" className="primary" onClick={useHere}>Men hozir restorandaman</button>
           <input
-            placeholder="yoki 41.3111, 69.2797" aria-label="Koordinata"
+            placeholder="yoki 40.7821, 72.3442" aria-label="Koordinata"
             value={place} onChange={(e) => setPlace(e.target.value)}
           />
           <button>Saqlash</button>

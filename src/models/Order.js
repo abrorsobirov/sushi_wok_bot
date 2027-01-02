@@ -18,12 +18,15 @@ export const Order = {
     });
     return count === 1;
   },
-  /** The cashier saw (or didn't see) the card transfer arrive. */
-  setTransferred: (id, paid) =>
-    prisma.order.update({
-      where: { id, payment: 'karta' },
+  /** The cashier saw (or didn't see) the card transfer arrive. Resolves to false if nothing changed. */
+  setTransferred: async (id, paid) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, payment: 'karta', paidAt: paid ? null : { not: null } },
       data: { paidAt: paid ? new Date() : null },
-    }),
+    });
+    return count === 1;
+  },
+  setReceipt: (id, receiptId) => prisma.order.update({ where: { id }, data: { receiptId } }),
   latest: () =>
     prisma.order.findMany({
       include: { user: { select: { name: true, phone: true } } },

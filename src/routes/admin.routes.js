@@ -3,6 +3,7 @@ import {
   createProduct, deleteProduct, getSettings, listOrders, listProducts, login, logout, updateOrder,
   updateProduct, updateSettings,
 } from '../controllers/adminController.js';
+import { showReceipt } from '../controllers/receiptController.js';
 import {
   botLink, createCashier, deleteCashier, leaveBot, listCashiers, updateCashier, whoAmI,
 } from '../controllers/staffController.js';
@@ -17,6 +18,7 @@ export const adminRoutes = Router()
   .delete('/bot-link', leaveBot)
   .get('/orders', listOrders)
   .patch('/orders/:id', updateOrder)
+  .get('/orders/:id/receipt', showReceipt)
   // The cashier works with orders only.
   .use(adminOnly)
   .get('/settings', getSettings)

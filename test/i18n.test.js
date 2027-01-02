@@ -28,10 +28,10 @@ test('every text in the app is translated', async () => {
 
 test('everything the server tells a customer is translated', async () => {
   const { sizeIn, t } = await import('../src/utils/i18n.js');
-  const files = ['bot', 'cart', 'chat', 'delivery', 'payment'].map((name) => `src/controllers/${name}Controller.js`);
+  const files = ['bot', 'cart', 'chat', 'delivery', 'payment', 'receipt'].map((name) => `src/controllers/${name}Controller.js`);
   const texts = [
     ...textsIn(files, '\\bt\\([^,\'"]+,\\s*'), ...textsIn(files, '\\bsay\\(\\s*'),
-    ...textsIn(['src/controllers/cartController.js', 'src/controllers/paymentController.js'], 'BadRequest\\('),
+    ...textsIn(['src/controllers/cartController.js', 'src/controllers/paymentController.js', 'src/controllers/receiptController.js'], 'BadRequest\\('),
     ...textsIn(['src/controllers/paymentController.js'], '\\breturn '),
   ].filter((text) => text !== "Noto'g'ri til.");
   assert.ok(texts.length > 45, String(texts.length));

@@ -5,8 +5,9 @@ import Icon from './Icon.jsx';
 
 function paymentLine(order) {
   if (order.payment === 'naqd') return ['naqd', t("To'lov: naqd, yetkazilganda")];
-  return order.paidAt
-    ? ['done', t("To'lov qabul qilindi")]
+  if (order.paidAt) return ['done', t("To'lov qabul qilindi")];
+  return order.receiptId
+    ? ['now', t('Chek yuborildi, kassir tekshiryapti')]
     : ['', t("To'lov kutilmoqda: {name}", { name: paymentName(order.payment) })];
 }
 

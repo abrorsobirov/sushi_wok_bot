@@ -1,7 +1,7 @@
 import { prisma } from '../database/connection.js';
 
 const DEFAULTS = {
-  deliveryPaid: false, deliveryFee: 0, lat: null, lon: null, cardNumber: '', cardHolder: '',
+  deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: null, lon: null, cardNumber: '', cardHolder: '',
   hours: '', address: '', phone: '', adminChatId: null,
 };
 
@@ -11,5 +11,11 @@ export const Settings = {
     prisma.settings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data }),
 };
 
-/** What a new order pays for delivery right now. */
-export const deliveryFee = (settings) => (settings.deliveryPaid ? settings.deliveryFee : 0);
+/**
+ * How delivery is paid right now: free ("bepul"), by distance ("km"), or told by the cashier ("kassir"),
+ * because a distance can't be measured until the admin sets the restaurant's place.
+ */
+export function deliveryType({ deliveryPaid, lat }) {
+  if (!deliveryPaid) return 'bepul';
+  return lat === null ? 'kassir' : 'km';
+}

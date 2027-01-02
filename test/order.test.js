@@ -6,7 +6,7 @@ process.env.DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x';
 process.env.PAYME_TOKEN = 'test';
 process.env.CLICK_TOKEN = '';
 const { parseSettings } = await import('../src/controllers/adminController.js');
-const { parseOrder } = await import('../src/controllers/cartController.js');
+const { parseOrder, quoteDelivery } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
 const { acceptOrder, moveOrder, orderButtons, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
 const { readyAnswer } = await import('../src/controllers/chatController.js');
@@ -42,7 +42,8 @@ test('a payment must match an unpaid order', () => {
 test('settings reject bad prices and places', () => {
   assert.deepEqual(parseSettings({ deliveryPaid: false }), { deliveryPaid: false });
   assert.deepEqual(parseSettings({ lat: 41.3, lon: 69.2 }), { lat: 41.3, lon: 69.2 });
-  assert.throws(() => parseSettings({ deliveryFee: -1 }));
+  assert.throws(() => parseSettings({ deliveryPerKm: 0 }));
+  assert.throws(() => parseSettings({ deliveryMaxKm: 0 }));
   assert.throws(() => parseSettings({ lat: 41.3 }));
   assert.throws(() => parseSettings({ lat: 141, lon: 69 }));
   assert.deepEqual(parseSettings({ cardNumber: '1111 2222 3333 4444', cardHolder: ' A B ' }), {
@@ -117,10 +118,11 @@ test('the bot knows what a question is about', () => {
 });
 
 test('ready answers say only what is true now', () => {
-  const settings = { deliveryPaid: false, deliveryFee: 15000, cardNumber: '', hours: '', address: '', phone: '' };
+  const settings = { deliveryPaid: false, deliveryPerKm: 6000, lat: 40.78, lon: 72.34, cardNumber: '', hours: '', address: '', phone: '' };
   const say = (topic, changes, orders) => readyAnswer(topic, { settings: { ...settings, ...changes }, orders, now: 60 * 60000 });
   assert.match(say('delivery'), /bepul/);
-  assert.match(say('delivery', { deliveryPaid: true }), /15 000 so'm/);
+  assert.match(say('delivery', { deliveryPaid: true }), /1 km uchun 6 000 so'm/);
+  assert.equal(say('delivery', { deliveryPaid: true, lat: null }), null);
   assert.doesNotMatch(say('payment'), /kartaga/);
   assert.match(say('payment', { cardNumber: '1' }), /kartaga/);
   assert.equal(say('hours'), null);
@@ -132,4 +134,30 @@ test('ready answers say only what is true now', () => {
   assert.equal(say('kassir'), null);
   const russian = readyAnswer('order', { settings, language: 'ru', orders: [order], now: 60 * 60000 });
   assert.match(russian, /№7: курьер в пути\. Приедет примерно через 10 мин/);
+});
+
+test('a receipt goes to the newest unpaid transfer without one', async () => {
+  const { fileKind, orderForReceipt } = await import('../src/controllers/receiptController.js');
+  const order = (id, more) => ({ id, payment: 'karta', paidAt: null, receiptId: null, ...more });
+  const orders = [order(5, { payment: 'naqd' }), order(4, { receiptId: 'x' }), order(3), order(2, { paidAt: new Date() })];
+  assert.equal(orderForReceipt(orders).id, 3);
+  assert.equal(orderForReceipt(orders.slice(0, 2)).id, 4);
+  assert.equal(orderForReceipt([orders[0], orders[3]]), null);
+  assert.equal(fileKind(Buffer.from('%PDF-1.7')), 'pdf');
+  assert.equal(fileKind(Buffer.from([0xff, 0xd8, 0xff, 0xe0])), 'jpg');
+  assert.equal(fileKind(Buffer.from('<html>')), null);
+  assert.equal(fileKind({}), null);
+});
+
+test('delivery costs 6 000 a km from the restaurant', () => {
+  const settings = { deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: 40.78, lon: 72.34 };
+  const north = (km) => ({ lat: 40.78 + km / 111.195, lon: 72.34 });
+  assert.deepEqual(quoteDelivery(settings, north(3)), { km: 3, fee: 18000 });
+  assert.deepEqual(quoteDelivery(settings, north(3.42)), { km: 3.4, fee: 20400 });
+  assert.deepEqual(quoteDelivery(settings, north(0.3)), { km: 0.3, fee: 6000 });
+  assert.throws(() => quoteDelivery(settings, north(21)), /uzoq/);
+  assert.throws(() => quoteDelivery(settings, null), /joylashuv/);
+  assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, north(3)), { km: 3, fee: 0 });
+  assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, null), { km: null, fee: 0 });
+  assert.deepEqual(quoteDelivery({ ...settings, lat: null }, null), { km: null, fee: 0 });
 });

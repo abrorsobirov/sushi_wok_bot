@@ -8,6 +8,7 @@ import { Product } from '../models/Product.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
+import { setTransferred } from './receiptController.js';
 
 const MAX_PRICE = 100_000_000;
 
@@ -76,7 +77,10 @@ export async function listOrders(req, res) {
 export async function updateOrder(req, res) {
   const { status, from, paid, minutes, again } = req.body ?? {};
   const id = parseId(req.params.id);
-  if (typeof paid === 'boolean') return res.json(await Order.setTransferred(id, paid));
+  if (typeof paid === 'boolean') {
+    await setTransferred(id, paid);
+    return res.json({ ok: true });
+  }
   const done = minutes === undefined
     ? await moveOrder(id, from, status)
     : await acceptOrder(id, minutes, again === true);
@@ -85,13 +89,22 @@ export async function updateOrder(req, res) {
 }
 
 export function parseSettings(body) {
-  const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder } = body ?? {};
+  const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon, cardNumber, cardHolder } = body ?? {};
   const settings = {};
   for (const key of ['hours', 'address', 'phone']) {
     if (typeof body?.[key] === 'string') settings[key] = body[key].trim().slice(0, 200);
   }
   if (deliveryPaid !== undefined) settings.deliveryPaid = deliveryPaid === true;
-  if (deliveryFee !== undefined) settings.deliveryFee = parsePrice(deliveryFee, 'Yetkazish narxi');
+  if (deliveryPerKm !== undefined) {
+    settings.deliveryPerKm = parsePrice(deliveryPerKm, '1 km narxi');
+    if (!settings.deliveryPerKm) throw new BadRequest("1 km narxini yozing. Bepul qilish uchun tugmani o'chiring.");
+  }
+  if (deliveryMaxKm !== undefined) {
+    if (!Number.isInteger(deliveryMaxKm) || deliveryMaxKm < 1 || deliveryMaxKm > 500) {
+      throw new BadRequest("Eng uzoq masofa 1 dan 500 km gacha bo'lsin.");
+    }
+    settings.deliveryMaxKm = deliveryMaxKm;
+  }
   if (lat !== undefined || lon !== undefined) {
     const valid = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
     if (!valid) throw new BadRequest("Joylashuv noto'g'ri.");
@@ -114,12 +127,7 @@ export async function getSettings(req, res) {
 }
 
 export async function updateSettings(req, res) {
-  const changes = parseSettings(req.body);
-  const next = { ...(await Settings.get()), ...changes };
-  if (next.deliveryPaid && !next.deliveryFee) {
-    throw new BadRequest('Avval yetkazish narxini yozing.');
-  }
-  res.json(forPanel(await Settings.save(changes)));
+  res.json(forPanel(await Settings.save(parseSettings(req.body))));
 }
 
 export async function listProducts(req, res) {

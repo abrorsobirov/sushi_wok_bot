@@ -75,6 +75,7 @@ label input, textarea { display: block; width: 100%; margin-top: 4px; padding: 1
 .switch input:checked::after { transform: translateX(20px); }
 .paid { color: #14663a; font-weight: 600; }
 .unpaid { color: var(--red); font-weight: 600; }
+.receipt { display: block; margin-top: 6px; white-space: nowrap; }
 .small { display: block; margin-top: 6px; padding: 4px 10px; font-size: 13px; }
 .button { padding: 8px 14px; border-radius: 10px; text-decoration: none; }
 @media (max-width: 600px) { nav { flex-wrap: wrap; padding: 8px 12px; gap: 4px; } nav img { margin-right: 4px; } nav button { padding: 8px 10px; } main { padding: 16px 12px; } }

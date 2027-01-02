@@ -41,6 +41,24 @@ function rows(settings, say) {
   return list;
 }
 
+const count = new Intl.NumberFormat('ru-RU');
+
+function aboutUs({ halal, foundedYear, founder, servedCount, deliveredCount }, language) {
+  const say = (text, values) => safe(t(language, text, values));
+  const facts = [
+    foundedYear && say("{year}-yildan beri Andijonda ishlaymiz.", { year: foundedYear }),
+    founder && say('Asoschimiz: {name}.', { name: founder }),
+    halal && say('Mahsulotlarimiz halol.'),
+  ].filter(Boolean);
+  const numbers = [[servedCount, 'kishiga xizmat qildik'], [deliveredCount, 'kishiga yetkazib berdik']].filter(([n]) => n);
+  if (!facts.length && !numbers.length) return '';
+  return `<section>
+<h2>${say('Biz haqimizda')}</h2>
+${facts.length ? `<p>${facts.join(' ')}</p>` : ''}
+${numbers.length ? `<dl>${numbers.map(([n, text]) => `<div><dt>${say(text)}</dt><dd>${count.format(n)}</dd></div>`).join('')}</dl>` : ''}
+</section>`;
+}
+
 export function linkPage({ settings, language, username, site = '' }) {
   const say = (text) => t(language, text);
   const about = say('Sushi va wok yetkazib berish, Andijon');
@@ -88,6 +106,13 @@ li + li { border-top: 1px solid #ffffff26; }
 .row b { display: block; font-weight: 600; }
 .row small { display: block; font-size: 15px; color: #b5b4b0; overflow-wrap: anywhere; }
 svg { flex: none; width: 28px; height: 28px; fill: none; stroke: #e6bd68; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+section { margin-top: 28px; }
+h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+section p { margin: 0; color: #dcdad5; }
+dl { display: flex; gap: 20px; margin: 20px 0 0; }
+dl div { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+dt { color: #b5b4b0; font-size: 15px; }
+dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: nowrap; }
 nav { display: flex; justify-content: center; gap: 4px; margin-top: 24px; font-size: 15px; color: #b5b4b0; }
 nav a { padding: 11px 12px; }
 nav [aria-current] { color: #f7f5f0; font-weight: 600; }
@@ -106,6 +131,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <ul>
 ${rows(settings, say).map(row).join('\n')}
 </ul>
+${aboutUs(settings, language)}
 <nav aria-label="${safe(say('Til'))}">${languages}</nav>
 </main>
 <script>

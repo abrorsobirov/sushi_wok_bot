@@ -154,6 +154,18 @@ export function parseSettings(body) {
     settings[key] = text && socialLink(key, text);
     if (settings[key] === null) throw new BadRequest(`${title} nomi noto'g'ri. Masalan: @sushiwok`);
   }
+  if (body?.halal !== undefined) settings.halal = body.halal === true;
+  if (typeof body?.founder === 'string') settings.founder = body.founder.trim().slice(0, 60);
+  if (body?.foundedYear !== undefined) {
+    const { foundedYear: year } = body;
+    if (year !== 0 && !(Number.isInteger(year) && year >= 1900 && year <= new Date().getFullYear())) {
+      throw new BadRequest("Ochilgan yilni to'g'ri yozing. Masalan: 2019");
+    }
+    settings.foundedYear = year;
+  }
+  for (const key of ['servedCount', 'deliveredCount']) {
+    if (body?.[key] !== undefined) settings[key] = parsePrice(body[key], 'Mijozlar soni');
+  }
   return settings;
 }
 

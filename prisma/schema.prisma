@@ -106,6 +106,12 @@ model Settings {
   /// Links on the page for the Instagram profile. Empty: not shown.
   instagram    String  @default("")
   telegram     String  @default("")
+  /// "About us" on the same page. Empty or 0: not shown.
+  halal        Boolean @default(false)
+  foundedYear  Int     @default(0)
+  founder      String  @default("")
+  servedCount  Int     @default(0)
+  deliveredCount Int   @default(0)
   /// The admin's own Telegram chat, where new orders are sent.
   adminChatId  BigInt?
   /// Unused since cashiers have their own table.

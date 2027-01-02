@@ -184,6 +184,7 @@ test('a typed address is found among the saved streets', async () => {
   // Two streets may be meant, or the street is too long to guess.
   assert.deepEqual(find('Navoiy 300, kv 2'), { place: null, streets: ["Navoiy tor koʻchasi", "Alisher Navoiy shoh ko‘chasi"], house: '300, kv 2' });
   assert.equal(find('Navo').streets.length, 2);
+  assert.equal(find('Ali 5').place, null);
   assert.deepEqual(find('Bobur 10'), { place: null, streets: [], house: '' });
   for (const text of ['Amir Temur 5', '5', '', '12 mikrorayon 4']) assert.equal(find(text).place, null, text);
 });

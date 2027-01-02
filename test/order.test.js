@@ -161,3 +161,14 @@ test('delivery costs 6 000 a km from the restaurant', () => {
   assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, null), { km: null, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, lat: null }, null), { km: null, fee: 0 });
 });
+
+test('an order for someone else needs their phone', async () => {
+  const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5' };
+  assert.equal(parseOrder(body).recipientPhone, '');
+  const gift = parseOrder({ ...body, recipient: { name: ' Vali ', phone: '+998 91 111 22 33' } });
+  assert.deepEqual([gift.recipientName, gift.recipientPhone], ['Vali', '+998911112233']);
+  assert.throws(() => parseOrder({ ...body, recipient: { name: 'Vali', phone: '12' } }));
+  const { searches } = await import('../src/utils/places.js');
+  assert.deepEqual(searches("Navoiy ko'chasi 5, kv 12"), ["Navoiy ko'chasi 5, kv 12", "Navoiy ko'chasi 5", "Navoiy ko'chasi"]);
+  assert.deepEqual(searches('Eski shahar'), ['Eski shahar']);
+});

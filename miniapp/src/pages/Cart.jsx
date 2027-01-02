@@ -15,6 +15,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
   const [point, setPoint] = useState(null);
   const [quote, setQuote] = useState(null);
   const [map, setMap] = useState(null);
+  const [recipient, setRecipient] = useState(null); // Someone else, if the order is for them.
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -59,6 +60,12 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       setError(t('Xarita ochilmadi. Internetni tekshiring.'));
     }
   };
+  const changeRecipient = (isOther) => {
+    setRecipient(isOther ? { name: '', phone: '' } : null);
+    // The place may have been where this customer is.
+    setPoint(null);
+    setQuote(null);
+  };
   const choosePoint = async (found) => {
     setMap(null);
     setError('');
@@ -79,7 +86,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      const order = await api('/orders', { items, phone, address, comment, payment, total, ...point });
+      const order = await api('/orders', { items, phone, address, comment, payment, total, recipient, ...point });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
       // A transfer needs the card number, which the next page shows.
@@ -130,6 +137,32 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       {canAskPhone && (
         <button type="button" className="link" onClick={fillPhone}>📱 {t('Raqamni Telegramdan olish')}</button>
       )}
+      <label className="upsell">
+        <span>🎁 {t('Boshqa odamga yetkazilsin')}</span>
+        <input
+          type="checkbox" role="switch" checked={Boolean(recipient)}
+          onChange={(e) => changeRecipient(e.target.checked)}
+        />
+      </label>
+      {recipient && (
+        <>
+          <label className="field">
+            {t('Oluvchining ismi')}
+            <input
+              type="text" autoComplete="off" required maxLength={60}
+              value={recipient.name} onChange={(e) => setRecipient({ ...recipient, name: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            {t('Oluvchining telefoni')}
+            <input
+              type="tel" autoComplete="off" required placeholder="+998901234567"
+              value={recipient.phone} onChange={(e) => setRecipient({ ...recipient, phone: e.target.value })}
+            />
+          </label>
+          <p className="hint">{t("Kuryer shu odamga qo'ng'iroq qiladi. Zakaz haqidagi xabarlar sizga keladi.")}</p>
+        </>
+      )}
       <label className="field">
         {t('Manzil')}
         <input
@@ -139,10 +172,10 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         />
       </label>
       <div className="places">
-        {canAskLocation && (
+        {canAskLocation && !recipient && (
           <button type="button" className="link" onClick={fillLocation}>📍 {t('Joylashuvni yuborish')}</button>
         )}
-        <button type="button" className="link" onClick={openMap}>🗺 {t('Xaritadan tanlash')}</button>
+        <button type="button" className="link" onClick={openMap}>🗺 {t('Manzilni xaritada topish')}</button>
       </div>
       {point && quote && (
         <p className="hint" role="status">
@@ -151,7 +184,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       )}
       {map && (
         <map.MapPicker
-          start={point ?? data.delivery.restaurant} onPick={choosePoint} onClose={() => setMap(null)}
+          address={address} start={point ?? data.delivery.restaurant} onPick={choosePoint} onClose={() => setMap(null)}
         />
       )}
 
@@ -176,6 +209,13 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
             </label>
           ))}
         </fieldset>
+      )}
+      {payment === 'naqd' && recipient && (
+        <p className="hint">
+          {data.card
+            ? t("Naqd pulni oluvchi beradi. O'zingiz to'lasangiz, kartaga o'tkazing.")
+            : t('Naqd pulni oluvchi beradi.')}
+        </p>
       )}
       {payment === 'karta' && (
         <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>

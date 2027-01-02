@@ -62,6 +62,9 @@ model Order {
   items     Json
   total     Int // Includes deliveryFee.
   location  String
+  /// Whom the courier calls when the order is for someone else. Empty: the customer.
+  recipientName  String @default("")
+  recipientPhone String @default("")
   /// What the customer wants the cashier to know.
   comment   String      @default("")
   status    OrderStatus @default(kutilmoqda)

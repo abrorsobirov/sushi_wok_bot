@@ -132,7 +132,11 @@ export default function Orders({ isAdmin }) {
                   <td>{o.id}</td>
                   <td className="nowrap">{date.format(new Date(o.createdAt))}</td>
                   <td>{o.user.name}</td>
-                  <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a></td>
+                  <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a>
+                    {o.recipientPhone && (
+                      <p className="comment">🎁 {o.recipientName || 'Oluvchi'}<br /><a href={`tel:${o.recipientPhone}`}>{o.recipientPhone}</a></p>
+                    )}
+                  </td>
                   <td>{o.items.map((i) => <div key={i.id}>{i.name} × {i.qty}</div>)}
                     {o.comment && <p className="comment">💬 {o.comment}</p>}
                   </td>

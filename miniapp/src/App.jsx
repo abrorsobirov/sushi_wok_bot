@@ -10,6 +10,7 @@ import ProductSheet from './components/ProductSheet.jsx';
 import { isFresh, useOrders } from './orders.js';
 import { currentLanguage, localize, setLanguage, t } from './i18n.js';
 import { useStored } from './storage.js';
+import { fetchPictures } from './pictures.js';
 import { tapFeedback } from './telegram.js';
 
 const tabs = () => [
@@ -78,6 +79,13 @@ export default function App() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!loaded) return undefined;
+    // What is on the screen comes first.
+    const timer = setTimeout(() => fetchPictures(loaded.products.map((p) => p.imageUrl)), 1500);
+    return () => clearTimeout(timer);
+  }, [loaded === null]);
 
   const addToCart = useCallback((id, delta = 1) => {
     tapFeedback();

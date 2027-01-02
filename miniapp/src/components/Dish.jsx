@@ -1,6 +1,7 @@
 import { memo, useRef, useState } from 'react';
 import { t } from '../i18n.js';
 import { price } from '../api.js';
+import { small } from '../pictures.js';
 import Options from './Options.jsx';
 import Picker from './Picker.jsx';
 
@@ -21,7 +22,7 @@ export const Dish = memo(function Dish({ dish, cart, onOpen, onAdd }) {
     <article className="dish">
       <div className="photo">
         <button type="button" aria-label={t('{name}: batafsil', { name: dish.name })} onClick={() => onOpen(dish)}>
-          <img ref={photo} src={dish.imageUrl} alt="" width="640" height="480" loading="lazy" />
+          <img ref={photo} src={small(dish.imageUrl)} alt="" width="640" height="480" loading="lazy" />
         </button>
         <Picker
           product={chosen} qty={cart[chosen.id]}
@@ -45,7 +46,7 @@ export function DishList({ dishes, cart, onAdd }) {
     <ul className="list">
       {dishes.flatMap((d) => d.options).map((p) => (
         <li key={p.id}>
-          <img src={p.imageUrl} alt="" width="640" height="480" loading="lazy" />
+          <img src={small(p.imageUrl)} alt="" width="640" height="480" loading="lazy" />
           <div>
             <p>{p.name}{p.size && <span>, {p.size}</span>}</p>
             <b className="pill">{price(p.newPrice)}</b>

@@ -1,6 +1,7 @@
 import express from 'express';
 import { webhookCallback } from 'grammy';
 import config from './config/default.js';
+import { showLinks } from './controllers/linkController.js';
 import { bot } from './core/bot.js';
 import { errorHandler } from './middlewares/auth.middleware.js';
 import { adminRoutes } from './routes/admin.routes.js';
@@ -19,6 +20,7 @@ if (process.env.VERCEL) {
 }
 
 app
+  .get('/jump-link', showLinks)
   .use('/api/admin', adminRoutes)
   .use('/api', clientRoutes)
   .use(errorHandler);

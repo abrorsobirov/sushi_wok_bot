@@ -11,6 +11,7 @@ import { SiteCode, SiteTry } from '../models/SiteLogin.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isPaymentLink } from '../utils/payments.js';
 import { isRoughPlace } from '../utils/places.js';
+import { socialLink } from '../utils/social.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
 import { ADMIN } from './staffController.js';
@@ -146,6 +147,12 @@ export function parseSettings(body) {
       throw new BadRequest(`${title} havolasi noto'g'ri. U https:// bilan boshlanib, ${name}.uz saytiniki bo'lishi kerak.`);
     }
     settings[key] = link;
+  }
+  for (const [key, title] of [['instagram', 'Instagram'], ['telegram', 'Telegram']]) {
+    if (body?.[key] === undefined) continue;
+    const text = String(body[key]).trim();
+    settings[key] = text && socialLink(key, text);
+    if (settings[key] === null) throw new BadRequest(`${title} nomi noto'g'ri. Masalan: @sushiwok`);
   }
   return settings;
 }

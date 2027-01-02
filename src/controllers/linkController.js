@@ -1,0 +1,108 @@
+import config from '../config/default.js';
+import { bot } from '../core/bot.js';
+import { Settings } from '../models/Settings.js';
+import { LANGUAGES, t } from '../utils/i18n.js';
+
+const ICONS = {
+  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>',
+  telegram: '<path d="M20.5 4 3.5 11l5.5 2 2 6 3-4 4.5 3.5zM9 13l7-5.5"/>',
+  phone: '<path d="M8.5 4H5a1.5 1.5 0 0 0-1.5 1.6A16 16 0 0 0 18.4 20.5a1.5 1.5 0 0 0 1.6-1.5v-3.5l-4.5-1.5-2 2a12 12 0 0 1-5.5-5.5l2-2z"/>',
+  place: '<path d="M12 21s7-6 7-11.5a7 7 0 0 0-14 0C5 15 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  hours: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+};
+const NAMES = { ru: 'Русский', uz: "O'zbekcha", en: 'English' };
+
+const safe = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+function row({ name, title, text, href }) {
+  const inside = `${icon(name)}<span><b>${safe(title)}</b>${text ? `<small>${safe(text)}</small>` : ''}</span>`;
+  if (!href) return `<li><div class="row">${inside}</div></li>`;
+  const tab = href.startsWith('tel:') ? '' : ' target="_blank" rel="noopener"';
+  return `<li><a class="row" href="${safe(href)}"${tab}>${inside}</a></li>`;
+}
+
+/** Only what the admin has filled in is shown. */
+function rows(settings, say) {
+  const { instagram, telegram, phone, address, hours, lat, lon } = settings;
+  const account = (link) => `@${link.split('/').pop()}`;
+  const number = phone.match(/\+?\d[\d\s()-]{5,}/)?.[0].replace(/[^\d+]/g, '');
+  const list = [];
+  if (instagram) list.push({ name: 'instagram', title: 'Instagram', text: account(instagram), href: instagram });
+  if (telegram) list.push({ name: 'telegram', title: 'Telegram', text: telegram.includes('/+') ? '' : account(telegram), href: telegram });
+  if (phone) list.push({ name: 'phone', title: say("Qo'ng'iroq qilish"), text: phone, href: number && `tel:${number}` });
+  if (address || lat !== null) {
+    list.push({
+      name: 'place', title: say('Manzil'), text: address || say("Xaritada ko'rish"),
+      href: lat !== null && `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`,
+    });
+  }
+  if (hours) list.push({ name: 'hours', title: say('Ish vaqti'), text: hours });
+  return list;
+}
+
+export function linkPage({ settings, language, username, site = '' }) {
+  const say = (text) => t(language, text);
+  const about = say('Sushi va wok yetkazib berish, Andijon');
+  const languages = LANGUAGES.map((id) =>
+    `<a href="?til=${id}" lang="${id}"${id === language ? ' aria-current="true"' : ''}>${NAMES[id]}</a>`).join('');
+  return `<!doctype html>
+<html lang="${language}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sushi Wok</title>
+<meta name="description" content="${safe(about)}">
+<meta name="theme-color" content="#111214">
+<meta property="og:title" content="Sushi Wok">
+<meta property="og:description" content="${safe(about)}">
+<meta property="og:image" content="${safe(site)}/images/welcome.jpg">
+<link rel="icon" href="/images/logo.svg">
+<style>
+@font-face { font-family: Onest; src: url(/fonts/onest-latin.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Onest; src: url(/fonts/onest-cyrillic.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: #111214; color: #f7f5f0; font: 16px/1.4 Onest, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; }
+.logo { display: block; width: 124px; height: auto; margin: 0 auto; }
+h1 { margin: 16px 0 0; text-align: center; font-size: 20px; font-weight: 600; text-wrap: balance; }
+.dish { display: block; width: 100%; height: auto; margin: 4px 0 -22px; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid #f7f5f0; outline-offset: 3px; }
+.order { position: relative; display: block; padding: 19px 20px; border-radius: 16px; background: #e6bd68; color: #17181b; text-align: center; font-size: 19px; font-weight: 700; }
+.order:active { background: #d6ab54; }
+ul { list-style: none; margin: 20px 0 0; padding: 0; }
+li + li { border-top: 1px solid #ffffff26; }
+.row { display: flex; align-items: center; gap: 16px; min-height: 68px; padding: 10px 4px; }
+.row b { display: block; font-weight: 600; }
+.row small { display: block; font-size: 15px; color: #b5b4b0; overflow-wrap: anywhere; }
+svg { flex: none; width: 28px; height: 28px; fill: none; stroke: #e6bd68; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+nav { display: flex; justify-content: center; gap: 4px; margin-top: 24px; font-size: 15px; color: #b5b4b0; }
+nav a { padding: 11px 12px; }
+nav [aria-current] { color: #f7f5f0; font-weight: 600; }
+@media (hover: hover) { .order:hover { background: #efca7c; } a.row:hover b { color: #e6bd68; } nav a:hover { color: #f7f5f0; } }
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="/images/logo.svg" alt="Sushi Wok" width="124" height="121">
+<h1>${safe(about)}</h1>
+<img class="dish" src="/images/menu/osaka.webp" alt="" width="640" height="480">
+<a class="order" href="https://t.me/${safe(username)}?startapp">${safe(say('Buyurtma berish'))}</a>
+<ul>
+${rows(settings, say).map(row).join('\n')}
+</ul>
+<nav aria-label="${safe(say('Til'))}">${languages}</nav>
+</main>
+</body>
+</html>`;
+}
+
+/** The page for the restaurant's Instagram profile: order, contacts and place behind one link. */
+export async function showLinks(req, res) {
+  const [settings] = await Promise.all([Settings.get(), bot.init()]);
+  const language = LANGUAGES.includes(req.query.til) ? req.query.til : 'ru';
+  // Visitors share one copy, so a busy day doesn't reach the database.
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=3600');
+  res.type('html').send(linkPage({ settings, language, username: bot.botInfo.username, site: config.miniAppUrl }));
+}

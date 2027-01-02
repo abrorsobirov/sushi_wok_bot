@@ -8,9 +8,11 @@ const CONTACTS = [
   ['hours', 'Ish vaqti', '10:00 – 23:00'],
   ['address', 'Manzil', "ko'cha, uy, mo'ljal"],
   ['phone', 'Telefon', '+998 90 123 45 67'],
+  ['instagram', 'Instagram', '@sushiwok'],
+  ['telegram', 'Telegram kanal', '@sushiwok'],
 ];
 const LINKS = [['paymeLink', 'Payme', 'https://payme.uz/...'], ['clickLink', 'Click', 'https://my.click.uz/...']];
-const contactsOf = ({ hours, address, phone }) => ({ hours, address, phone });
+const contactsOf = (settings) => Object.fromEntries(CONTACTS.map(([key]) => [key, settings[key]]));
 
 /** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
@@ -148,7 +150,10 @@ export default function Settings({ onPlaced }) {
           save(contacts);
         }}
       >
-        <p>Bot mijozlarga shularni o'zi aytadi. Bo'sh qolsa, savol kassirga boradi.</p>
+        <p>
+          Bot mijozlarga shularni o'zi aytadi. Hammasi Instagram uchun{' '}
+          <a href="/jump-link?til=uz" target="_blank" rel="noreferrer">havolalar sahifasida</a> ham ko'rinadi.
+        </p>
         {CONTACTS.map(([key, label, example]) => (
           <label key={key}>
             {label}

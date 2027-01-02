@@ -80,7 +80,7 @@ function Payment({ order, onTransferred }) {
 
 /** Who ordered, their Telegram, and a message that the bot passes on. */
 function Customer({ order }) {
-  const { name, username } = order.user;
+  const { name, username, phone } = order.user;
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -99,6 +99,7 @@ function Customer({ order }) {
   return (
     <>
       {name}
+      <div className="nowrap"><a href={`tel:${phone}`}>{phone}</a></div>
       {username && <div><a href={`https://t.me/${username}`} target="_blank" rel="noreferrer">@{username}</a></div>}
       <details className="write">
         <summary>Yozish</summary>
@@ -156,29 +157,29 @@ export default function Orders({ isAdmin }) {
       {error && <p className="error" role="alert">{error}</p>}
       {orders?.length === 0 && <p className="muted">Hali buyurtma yo'q. Yangilari shu yerda o'zi paydo bo'ladi.</p>}
       {orders?.length > 0 && (
-        <div className="scroll">
+        <div className="scroll orders">
           <table>
             <thead>
-              <tr><th>№</th><th>Sana</th><th>Mijoz</th><th>Telefon</th><th>Nima oldi</th><th>Manzil</th><th>Masofa</th><th>Jami</th><th>To'lov</th><th>Holati</th></tr>
+              <tr><th>Zakaz</th><th>Mijoz</th><th>Nima oldi</th><th>Manzil</th><th>Jami</th><th>Holati</th></tr>
             </thead>
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id}>
-                  <td>{o.id}</td>
-                  <td className="nowrap">{date.format(new Date(o.createdAt))}</td>
+                  <td className="nowrap"><b>№{o.id}</b><div className="muted">{date.format(new Date(o.createdAt))}</div></td>
                   <td><Customer order={o} /></td>
-                  <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a></td>
                   <td>{o.items.map((i) => <div key={i.id}>{i.name} × {i.qty}</div>)}
                     {o.comment && <p className="comment">💬 {o.comment}</p>}
                   </td>
-                  <td><Location value={o.location} /></td>
-                  <td className="nowrap">{o.km !== null && <b>≈ {km.format(o.km)} km</b>}{o.isRough && <small title="Bu uy xaritada yo'q, masofa ko'chasi bo'yicha"><br />taxminiy</small>}</td>
+                  <td className="place">
+                    <Location value={o.location} />
+                    {o.km !== null && <div><b>≈ {km.format(o.km)} km</b>{o.isRough && <small title="Bu uy xaritada yo'q, masofa ko'chasi bo'yicha"> taxminiy</small>}</div>}
+                  </td>
                   <td className="nowrap">
                     <b>{money(o.total)}</b>
                     {o.feeMissing && <div className="unpaid">+ yetkazish</div>}
                     {o.deliveryFee > 0 && <div className="muted">yetkazish {money(o.deliveryFee)}</div>}
+                    <div><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></div>
                   </td>
-                  <td><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></td>
                   <td>
                     <Stage order={o} onChange={(changes) => change(o.id, changes)} />
                   </td>

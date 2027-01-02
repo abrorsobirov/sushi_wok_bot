@@ -47,7 +47,7 @@
   --title: 'Source Serif 4 Variable', Georgia, serif;
   color-scheme: light;
 }
-/* The same look on black. Switched on with data-background="dark" in index.html. */
+/* The same look on black, switched on with data-background="dark" in index.html. */
 :root[data-background='dark'] {
   --ink: #111214;
   --text: #f7f5f0;

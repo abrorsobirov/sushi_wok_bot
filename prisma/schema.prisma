@@ -96,6 +96,9 @@ model Settings {
   /// Customers may transfer money to this card. Empty: not offered.
   cardNumber   String  @default("")
   cardHolder   String  @default("")
+  /// The restaurant's own payment pages. Empty: not offered.
+  paymeLink    String  @default("")
+  clickLink    String  @default("")
   /// Ready answers in the bot. Empty: the question goes to the staff.
   hours        String  @default("")
   address      String  @default("")

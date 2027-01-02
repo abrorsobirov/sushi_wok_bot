@@ -7,6 +7,7 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { isPaymentLink } from '../utils/payments.js';
 import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
@@ -118,6 +119,15 @@ export function parseSettings(body) {
     const holder = typeof cardHolder === 'string' ? cardHolder.trim().slice(0, 60) : '';
     if (digits && !holder) throw new BadRequest('Karta egasining ismini yozing.');
     Object.assign(settings, { cardNumber: digits, cardHolder: digits && holder });
+  }
+  for (const [name, title] of [['payme', 'Payme'], ['click', 'Click']]) {
+    const key = `${name}Link`;
+    if (body?.[key] === undefined) continue;
+    const link = String(body[key]).trim();
+    if (link && (link.length > 500 || !isPaymentLink(name, link))) {
+      throw new BadRequest(`${title} havolasi noto'g'ri. U https:// bilan boshlanib, ${name}.uz saytiniki bo'lishi kerak.`);
+    }
+    settings[key] = link;
   }
   return settings;
 }

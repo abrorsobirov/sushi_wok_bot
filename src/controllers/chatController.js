@@ -7,6 +7,7 @@ import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
 import { accountOf, nameLink } from '../utils/customer.js';
 import { t } from '../utils/i18n.js';
+import { paymentLinks } from '../utils/payments.js';
 import { topicOf } from '../utils/questions.js';
 import { stageName, timeText, TIMES } from './deliveryController.js';
 import { isStaff, staffChats } from './staffController.js';
@@ -61,7 +62,7 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
     case 'payment': {
       const ways = [
         say('naqd'), settings.cardNumber && say("kartaga o'tkazma"),
-        ...Object.keys(config.paymentTokens).map((name) => PAYMENT_NAMES[name]),
+        ...Object.keys({ ...config.paymentTokens, ...paymentLinks(settings) }).map((name) => PAYMENT_NAMES[name]),
       ].filter(Boolean);
       return ways.length > 1
         ? say("💳 To'lov turlari: {ways}. Zakaz berayotganda tanlaysiz.", { ways: ways.join(', ') })

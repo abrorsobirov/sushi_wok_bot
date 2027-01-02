@@ -24,12 +24,17 @@ test('distance is measured from the point in the order', () => {
   assert.equal(pointOf('Navoiy 5'), null);
 });
 
-test('only payment methods with a token are accepted', () => {
+test('only payment methods that the restaurant set up are accepted', async () => {
   const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5' };
   assert.equal(parseOrder(body).payment, 'naqd');
   assert.equal(parseOrder({ ...body, payment: 'payme' }).payment, 'payme');
-  assert.throws(() => parseOrder({ ...body, payment: 'click' }));
   assert.throws(() => parseOrder({ ...body, payment: 'toString' }));
+  // The tests have a token for Payme only.
+  const { isOffered } = await import('../src/utils/payments.js');
+  const settings = { cardNumber: '', paymeLink: '', clickLink: '' };
+  assert.deepEqual(['naqd', 'karta', 'payme', 'click', 'toString'].map((p) => isOffered(p, settings)), [true, false, true, false, false]);
+  assert.ok(isOffered('karta', { ...settings, cardNumber: '8600000000000000' }));
+  assert.ok(isOffered('click', { ...settings, clickLink: 'https://my.click.uz/a' }));
 });
 
 test('a payment must match an unpaid order', () => {
@@ -207,4 +212,15 @@ test("the customer's name in an order opens their Telegram", () => {
   assert.equal(text.slice(link.offset, link.offset + link.length), 'Ali 🍣');
   assert.equal(link.user.id, 42);
   assert.ok(!orderText(order, { ...user, username: null }, { lat: null }).includes('@'));
+});
+
+test("payment links lead only to Payme's and Click's own sites", async () => {
+  const { parseSettings } = await import('../src/controllers/adminController.js');
+  assert.equal(parseSettings({ paymeLink: ' https://payme.uz/abc ' }).paymeLink, 'https://payme.uz/abc');
+  assert.equal(parseSettings({ clickLink: 'https://my.click.uz/services/pay?a=1' }).clickLink, 'https://my.click.uz/services/pay?a=1');
+  assert.equal(parseSettings({ paymeLink: '' }).paymeLink, '');
+  for (const paymeLink of [
+    'http://payme.uz/a', 'payme.uz/a', 'https://payme.uz.evil.com/a', 'https://notpayme.uz/a', 'https://payme.uz@evil.com/a',
+    'https://click.uz/a', 'javascript:alert(1)',
+  ]) assert.throws(() => parseSettings({ paymeLink }), /havolasi/, paymeLink);
 });

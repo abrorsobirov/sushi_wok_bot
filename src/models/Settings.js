@@ -2,6 +2,7 @@ import { prisma } from '../database/connection.js';
 
 const DEFAULTS = {
   deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: null, lon: null, cardNumber: '', cardHolder: '',
+  paymeLink: '', clickLink: '',
   hours: '', address: '', phone: '', adminChatId: null,
 };
 

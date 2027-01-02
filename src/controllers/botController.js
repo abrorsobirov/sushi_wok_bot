@@ -2,6 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { LANGUAGES, t } from '../utils/i18n.js';
+import { paymentLinks } from '../utils/payments.js';
 import { User } from '../models/User.js';
 import { joinBot } from './staffController.js';
 
@@ -54,23 +55,28 @@ export async function saveContact(ctx) {
   await User.save(ctx.from.id, { name: fullName(ctx.from), username: ctx.from.username, phone: contact.phone_number });
 }
 
+const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
 const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{${size}})+$)`, 'g'), ' ');
 
 /**
  * The order is already saved, so a failed message must not fail the order.
- * With a transfer, the message also says how much to send to which card.
+ * If staff confirm the payment, the message also says how much to pay and where.
  */
 export async function confirmOrder({ telegramId, language }, transfer) {
   let text = t(language, 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣');
   const options = {};
   if (transfer) {
     const { order, settings } = transfer;
-    text += `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", {
-      id: order.id, sum: spaced(order.total, 3),
-    })}`
-      + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`
-      + `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
-    options.reply_markup = new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), settings.cardNumber);
+    const url = paymentLinks(settings)[order.payment];
+    const values = { id: order.id, sum: spaced(order.total, 3) };
+    text += url
+      ? `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni {name} orqali to'lang.", { ...values, name: PAYMENT_NAMES[order.payment] })}`
+      : `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", values)}`
+        + `\n${spaced(settings.cardNumber, 4)}\n${settings.cardHolder}`;
+    text += `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
+    options.reply_markup = url
+      ? new InlineKeyboard().url(t(language, "{name} orqali to'lash", { name: PAYMENT_NAMES[order.payment] }), url)
+      : new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), settings.cardNumber);
   }
   try {
     await bot.api.sendMessage(Number(telegramId), text, options);

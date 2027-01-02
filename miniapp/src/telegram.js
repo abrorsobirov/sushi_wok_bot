@@ -51,6 +51,12 @@ export function openInvoice(url) {
   });
 }
 
+/** Opens a web page outside the app. */
+export function openPage(url) {
+  if (telegram?.isVersionAtLeast('6.1')) telegram.openLink(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
 export const canPayOnline = Boolean(telegram?.isVersionAtLeast('6.1'));
 
 export const tapFeedback = () => {

@@ -6,6 +6,7 @@ import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { accountOf } from '../utils/customer.js';
 import { t } from '../utils/i18n.js';
+import { isManual } from '../utils/payments.js';
 import { textOnly } from './chatController.js';
 import { isStaff, staffChats } from './staffController.js';
 
@@ -20,9 +21,9 @@ export function fileKind(data) {
   return data.subarray(0, 5).toString('latin1') === '%PDF-' ? 'pdf' : null;
 }
 
-/** The order a receipt sent to the bot is for: the newest unpaid transfer, first of all one without a receipt. */
+/** The order a receipt sent to the bot is for: the newest unpaid one that staff confirm, first of all one without a receipt. */
 export function orderForReceipt(orders) {
-  const unpaid = orders.filter((o) => o.payment === 'karta' && !o.paidAt);
+  const unpaid = orders.filter((o) => isManual(o.payment) && !o.paidAt);
   return unpaid.find((o) => !o.receiptId) ?? unpaid[0] ?? null;
 }
 
@@ -34,7 +35,7 @@ function staffCaption(order, user) {
     '',
     order.paidAt
       ? "✅ To'langan"
-      : "Avval kartaga pul tushganini tekshiring, keyin tugmani bosing.",
+      : `Avval ${{ payme: 'Paymega', click: 'Clickka' }[order.payment] ?? 'kartaga'} pul tushganini tekshiring, keyin tugmani bosing.`,
   ].join('\n');
 }
 
@@ -77,7 +78,7 @@ export async function receiptFromBot(ctx) {
 /** The same from the app. Telegram keeps the file, so it first goes to the customer's own chat with the bot. */
 export async function receiptFromApp(req, res) {
   const order = await Order.byId(parseId(req.params.id));
-  if (!order || order.user.telegramId !== BigInt(req.telegramUser.id) || order.payment !== 'karta') {
+  if (!order || order.user.telegramId !== BigInt(req.telegramUser.id) || !isManual(order.payment)) {
     throw new BadRequest('Buyurtma topilmadi.');
   }
   if (order.paidAt) throw new BadRequest("Bu buyurtma to'langan.");

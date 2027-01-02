@@ -7,6 +7,7 @@ import { User } from '../models/User.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { findPlace } from '../utils/places.js';
 import { dollarRate } from '../utils/rate.js';
+import { isManual, isOffered, paymentLinks } from '../utils/payments.js';
 import { LANGUAGES, sizeIn } from '../utils/i18n.js';
 import { changeLanguage, confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
@@ -39,6 +40,7 @@ export async function getProducts(req, res) {
       restaurant: settings.lat === null ? null : { lat: settings.lat, lon: settings.lon },
     },
     payments: Object.keys(config.paymentTokens),
+    links: paymentLinks(settings),
     card: settings.cardNumber
       ? { number: settings.cardNumber, holder: settings.cardHolder }
       : null,
@@ -95,7 +97,7 @@ export function parseOrder(body) {
     }
     quantities.set(item.id, item.qty);
   }
-  if (!['naqd', 'karta'].includes(payment) && !Object.hasOwn(config.paymentTokens, payment)) {
+  if (!['naqd', 'karta', 'payme', 'click'].includes(payment)) {
     throw new BadRequest("Bu to'lov turi hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
   const digits = String(phone ?? '').replace(/\D/g, '');
@@ -131,8 +133,8 @@ export async function createOrder(req, res) {
       ru: fullName(p.nameRu || p.name, sizeIn('ru', p.size)), en: fullName(p.nameEn || p.name, sizeIn('en', p.size)),
     },
   }));
-  if (payment === 'karta' && !settings.cardNumber) {
-    throw new BadRequest("Kartaga o'tkazma hozir ishlamayapti. Naqd to'lovni tanlang.");
+  if (!isOffered(payment, settings)) {
+    throw new BadRequest("Bu to'lov turi hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
   const { fee } = quoteDelivery(settings, pointOf(location));
   const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
@@ -144,12 +146,12 @@ export async function createOrder(req, res) {
   const order = await Order.create({
     userId: user.id, items, total, location, comment, payment, deliveryFee: fee,
   });
-  if (payment === 'naqd' || payment === 'karta') {
+  if (payment === 'naqd' || isManual(payment)) {
     await Promise.all([
-      confirmOrder(user, payment === 'karta' && { order, settings }),
+      confirmOrder(user, isManual(payment) && { order, settings }),
       notifyStaff(order, user),
     ]);
-    return res.status(201).json({ id: order.id });
+    return res.status(201).json({ id: order.id, payUrl: paymentLinks(settings)[payment] });
   }
   try {
     res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order, user.language) });

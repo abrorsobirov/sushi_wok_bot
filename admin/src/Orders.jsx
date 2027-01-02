@@ -69,7 +69,7 @@ function Payment({ order, onTransferred }) {
           🧾 Chekni ko'rish
         </a>
       )}
-      {order.payment === 'karta' && (
+      {!order.paymentId && (
         <button className="small" onClick={() => onTransferred(!order.paidAt)}>
           {order.paidAt ? 'Bekor qilish' : "To'landi"}
         </button>

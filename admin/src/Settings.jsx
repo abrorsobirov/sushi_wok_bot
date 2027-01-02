@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, money } from './api.js';
+import FounderPhoto from './FounderPhoto.jsx';
 
 const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
 const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -216,6 +217,7 @@ export default function Settings({ onPlaced }) {
         </label>
         {aboutChanged && <button>Saqlash</button>}
       </form>
+      <FounderPhoto />
       <div className="line">
         {lat === null ? (
           <b className="unpaid">Restoran joyini belgilang! Shungacha yetkazish narxi hisoblanmaydi.</b>

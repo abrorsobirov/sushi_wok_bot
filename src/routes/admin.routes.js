@@ -1,7 +1,7 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import {
-  createProduct, deleteProduct, getSettings, listOrders, listProducts, login, logout, updateOrder,
-  updateProduct, updateSettings,
+  createProduct, deleteFounderPhoto, deleteProduct, getFounderPhoto, getSettings, listOrders, listProducts, login, logout,
+  saveFounderPhoto, updateOrder, updateProduct, updateSettings,
 } from '../controllers/adminController.js';
 import { messageFromPanel } from '../controllers/chatController.js';
 import { showReceipt } from '../controllers/receiptController.js';
@@ -25,6 +25,9 @@ export const adminRoutes = Router()
   .use(adminOnly)
   .get('/settings', getSettings)
   .patch('/settings', updateSettings)
+  .get('/founder-photo', getFounderPhoto)
+  .put('/founder-photo', express.raw({ type: 'image/jpeg', limit: '200kb' }), saveFounderPhoto)
+  .delete('/founder-photo', deleteFounderPhoto)
   .get('/cashiers', listCashiers)
   .post('/cashiers', createCashier)
   .patch('/cashiers/:id', updateCashier)

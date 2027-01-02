@@ -91,3 +91,9 @@ label input, textarea { display: block; width: 100%; margin-top: 4px; padding: 1
   .orders .nowrap { white-space: normal; }
   .orders .stage, .orders .times, .orders .write { width: 100%; max-width: 420px; }
 }
+
+.founder-photo { border-radius: 50%; object-fit: cover; }
+.file { position: relative; margin: 0; border: 1px solid var(--line); font-size: 15px; color: var(--ink); cursor: pointer; }
+.file:hover { background: #f6f6f8; }
+.file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.panel .file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }

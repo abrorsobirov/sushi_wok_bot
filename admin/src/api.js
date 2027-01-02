@@ -1,10 +1,11 @@
 export async function api(path, method = 'GET', body) {
+  const isFile = body instanceof Blob;
   let response;
   try {
     response = await fetch(`/api/admin${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      headers: { 'Content-Type': isFile ? body.type : 'application/json' },
+      body: isFile ? body : body && JSON.stringify(body),
     });
   } catch {
     throw new Error("Serverga ulanib bo'lmadi. Internetni tekshiring.");

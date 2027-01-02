@@ -65,10 +65,9 @@ function customerReviews(settings, language) {
   const list = (settings.reviews ?? '').split('\n').filter(Boolean).map((line) => {
     // "Name: text" or "Name (4): text" when it is not five stars, with the address of the review on Google after the text or in its place.
     const [, name, rating = 5, text, link] = line.match(/^([^:]+?)(?:\s*\(([1-5])\))?:\s*(.*?)\s*(https:\/\/maps\.app\.goo\.gl\/\w+)?$/s);
-    return `<li><span class="initial" aria-hidden="true">${safe([...name][0])}</span>
-<div><b>${safe(name)}</b> <span class="five" role="img" aria-label="${rating}/5">${'★'.repeat(rating)}<i>${'★'.repeat(5 - rating)}</i></span>
+    return `<li><b>${safe(name)}</b> <span class="five" role="img" aria-label="${rating}/5">${'★'.repeat(rating)}<i>${'★'.repeat(5 - rating)}</i></span>
 ${text ? `<p>${safe(text)}</p>` : ''}
-${link ? `<a class="source" href="${safe(link)}" target="_blank" rel="noopener">${say("Google'da o'qish")}</a>` : ''}</div></li>`;
+${link ? `<a class="source" href="${safe(link)}" target="_blank" rel="noopener">${say("Google'da o'qish")}</a>` : ''}</li>`;
   });
   const { googleCount: n, googleFive: five } = settings;
   const most = stars && five > 0 && five <= n && `<p>${say("{n} kishidan {five} tasi 5 yulduz qo'ygan.", { n, five })}</p>`;
@@ -162,13 +161,12 @@ dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: 
 .founder b { display: block; font-size: 18px; font-weight: 600; }
 .founder small { font-size: 15px; color: #b5b4b0; }
 .reviews { list-style: none; margin: 20px 0 0; padding: 0; }
-.initial { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #2c2e33; color: #e6bd68; font-size: 20px; font-weight: 600; text-transform: uppercase; }
-.reviews li { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid #2c2e33; }
+.reviews li { padding: 16px 0; border-top: 1px solid #2c2e33; }
 .reviews b { font-weight: 600; margin-right: 8px; }
 .reviews p { margin: 6px 0 0; overflow-wrap: anywhere; }
 .five i { color: #4b4c52; font-style: normal; }
 .five { color: #e8bd62; letter-spacing: 1px; white-space: nowrap; }
-.source { display: table; padding: 8px 0; font-size: 15px; color: #e6bd68; text-decoration: underline; text-underline-offset: 3px; }
+.source { display: inline-block; padding: 8px 0; font-size: 15px; color: #e6bd68; text-decoration: underline; text-underline-offset: 3px; }
 .reviews li:has(.source) { padding-bottom: 8px; }
 .more { display: block; padding: 12px 0; font-size: 15px; color: #b5b4b0; }
 .rating { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-height: 44px; margin-top: 16px; }

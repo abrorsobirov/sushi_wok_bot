@@ -63,10 +63,21 @@ export function linkPage({ settings, language, username, site = '' }) {
 @font-face { font-family: Onest; src: url(/fonts/onest-cyrillic.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: #111214; color: #f7f5f0; font: 16px/1.4 Onest, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-main { max-width: 440px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 32px; }
-.logo { display: block; width: 124px; height: auto; margin: 0 auto; }
-h1 { margin: 16px 0 0; text-align: center; font-size: 20px; font-weight: 600; text-wrap: balance; }
-.dish { display: block; width: 100%; height: auto; margin: 4px 0 -22px; }
+main { max-width: 440px; margin: 0 auto; padding: 0 20px 32px; }
+.film { position: relative; height: min(125vw, 550px, 54vh); margin: 0 -20px; background: url(/video/sushi.jpg) center / cover; }
+.film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film::after { content: ''; position: absolute; inset: 55% 0 -1px; background: linear-gradient(#11121400, #111214); pointer-events: none; }
+.film button { position: absolute; z-index: 1; right: 12px; top: 12px; width: 44px; height: 44px; padding: 10px; border: 0; border-radius: 50%; background: #111214a6; cursor: pointer; }
+.film svg { display: block; width: 24px; height: 24px; stroke: #f7f5f0; stroke-width: 2; }
+.film .play, .film.paused .pause { display: none; }
+.film.paused .play { display: block; }
+.logo { position: relative; width: 116px; height: 113px; margin: -72px auto 0; }
+.logo img { position: relative; display: block; width: 100%; height: 100%; }
+/* A blurred colour wheel turns behind the logo, as in the app, so its edge keeps changing colour. */
+.logo::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(#ff3b2f, #ffb02e, #ff4fa3, #7a5cff, #2f8bff, #22d3b6, #ff3b2f); filter: blur(8px); animation: turn 5s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .logo::before { animation: none; } }
+h1 { margin: 14px 0 20px; text-align: center; font-size: 20px; font-weight: 600; text-wrap: balance; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid #f7f5f0; outline-offset: 3px; }
 .order { position: relative; display: block; padding: 19px 20px; border-radius: 16px; background: #e6bd68; color: #17181b; text-align: center; font-size: 19px; font-weight: 700; }
@@ -85,15 +96,26 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 </head>
 <body>
 <main>
-<img class="logo" src="/images/logo.svg" alt="Sushi Wok" width="124" height="121">
+<div class="film">
+<video src="/video/sushi.mp4" poster="/video/sushi.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+<button type="button" aria-label="${safe(say("Videoni to'xtatish yoki davom ettirish"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12M15 6v12"/><path class="play" d="M8 5.5v13l11-6.5z"/></svg></button>
+</div>
+<div class="logo"><img src="/images/logo.svg" alt="Sushi Wok" width="116" height="113"></div>
 <h1>${safe(about)}</h1>
-<img class="dish" src="/images/menu/osaka.webp" alt="" width="640" height="480">
 <a class="order" href="https://t.me/${safe(username)}?startapp">${safe(say('Buyurtma berish'))}</a>
 <ul>
 ${rows(settings, say).map(row).join('\n')}
 </ul>
 <nav aria-label="${safe(say('Til'))}">${languages}</nav>
 </main>
+<script>
+const film = document.querySelector('.film'), video = film.querySelector('video');
+const show = () => film.classList.toggle('paused', video.paused);
+video.onplay = video.onpause = show;
+film.querySelector('button').onclick = () => (video.paused ? video.play() : video.pause());
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.autoplay = false; video.pause(); }
+show();
+</script>
 </body>
 </html>`;
 }

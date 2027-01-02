@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 
 const REFRESH_MS = 15000;
 const FRESH_MS = 12 * 60 * 60 * 1000;
-const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
+const clock = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Tashkent', timeStyle: 'short' });
 
 /** What an order goes through, in order. */
 export const STAGES = ['kutilmoqda', 'tasdiqlandi', 'kuryer', 'yolda', 'yetkazildi'];

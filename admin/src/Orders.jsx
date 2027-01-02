@@ -4,7 +4,7 @@ import BotAlerts from './BotAlerts.jsx';
 import Settings from './Settings.jsx';
 
 const REFRESH_MS = 5000;
-const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' });
 
 const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga' };
 const km = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
@@ -17,7 +17,7 @@ const STAGES = [
   ['yolda', "Kuryer yo'lda", "Kuryer yo'lga chiqdi"],
   ['yetkazildi', 'Yetkazildi', 'Yetkazildi'],
 ];
-const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
+const clock = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Tashkent', timeStyle: 'short' });
 const arrival = (o) => clock.format(new Date(o.acceptedAt).getTime() + o.minutes * 60000);
 
 function Times({ title, onPick }) {

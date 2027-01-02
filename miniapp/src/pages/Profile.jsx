@@ -8,7 +8,7 @@ import { Tracker } from '../components/Tracker.jsx';
 import { isActive, stageName } from '../orders.js';
 import { canPayOnline, openInvoice } from '../telegram.js';
 
-const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short' });
 
 export default function Profile({ data, history, onRepeat, onLanguage }) {
   const { orders, error, setError, load } = history;

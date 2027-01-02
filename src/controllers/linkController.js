@@ -63,9 +63,9 @@ function customerReviews(settings, language) {
   const say = (text, values) => safe(t(language, text, values));
   const stars = googleStars(settings, say);
   const list = (settings.reviews ?? '').split('\n').filter(Boolean).map((line) => {
-    // "Name: text", with the address of the review on Google after the text or in its place.
-    const [, name, text, link] = line.match(/^([^:]+):\s*(.*?)\s*(https:\/\/maps\.app\.goo\.gl\/\w+)?$/s);
-    return `<li><b>${safe(name)}</b> <span class="five" role="img" aria-label="5/5">★★★★★</span>
+    // "Name: text" or "Name (4): text" when it is not five stars, with the address of the review on Google after the text or in its place.
+    const [, name, rating = 5, text, link] = line.match(/^([^:]+?)(?:\s*\(([1-5])\))?:\s*(.*?)\s*(https:\/\/maps\.app\.goo\.gl\/\w+)?$/s);
+    return `<li><b>${safe(name)}</b> <span class="five" role="img" aria-label="${rating}/5">${'★'.repeat(rating)}<i>${'★'.repeat(5 - rating)}</i></span>
 ${text ? `<p>${safe(text)}</p>` : ''}
 ${link ? `<a class="source" href="${safe(link)}" target="_blank" rel="noopener">${say("Google'da o'qish")}</a>` : ''}</li>`;
   });
@@ -77,7 +77,7 @@ ${link ? `<a class="source" href="${safe(link)}" target="_blank" rel="noopener">
 ${stars}
 ${most || ''}
 ${list.length ? `<ul class="reviews">${list.join('')}</ul>
-<a class="more" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">${say("Tanlangan 5 yulduzli otzivlar. Google'dagi hammasini o'qish")}</a>` : ''}
+<a class="more" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">${say("Tanlangan otzivlar. Google'dagi hammasini o'qish")}</a>` : ''}
 </section>`;
 }
 
@@ -164,6 +164,7 @@ dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: 
 .reviews li { padding: 16px 0; border-top: 1px solid #2c2e33; }
 .reviews b { font-weight: 600; margin-right: 8px; }
 .reviews p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.five i { color: #4b4c52; font-style: normal; }
 .five { color: #e8bd62; letter-spacing: 1px; white-space: nowrap; }
 .source { display: inline-block; padding: 8px 0; font-size: 15px; color: #e6bd68; text-decoration: underline; text-underline-offset: 3px; }
 .reviews li:has(.source) { padding-bottom: 8px; }

@@ -220,7 +220,7 @@ main > h2 { margin: 28px 0 12px; }
 .title-row, .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hero-top { position: relative; z-index: 1; align-items: flex-start; margin-bottom: 24px; }
 .hero-top button { height: 32px; }
-:root[data-theme]:lang(ru) .hero h1 { font-size: 36px; }
+:root[data-theme]:lang(ru) .hero h1 { font-size: 36px; line-height: 1.25; }
 .hero .languages, .onboarding .languages { border-color: #ffffff40; background: #111214b3; }
 .hero .languages button, .onboarding .languages button { color: #ffffffc7; }
 .hero .languages [aria-pressed='true'], .onboarding .languages [aria-pressed='true'] { color: #17181b; }

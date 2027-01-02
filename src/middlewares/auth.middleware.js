@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
 import config from '../config/default.js';
 import { t } from '../utils/i18n.js';
 import { Cashier } from '../models/Cashier.js';
@@ -101,6 +101,17 @@ export function readStaffCode(code, now = Date.now() / 1000) {
   if (!signature || !config.adminPassword || !(Number(expires) > now)) return null;
   return timingSafeEqual(Buffer.from(signature), Buffer.from(signCode(id, expires))) ? Number(id) : null;
 }
+
+const keyed = (kind, text) => digest(`${config.adminPassword}:${config.botToken}`, `${kind}:${text}`).toString('hex');
+
+/** Six digits to type into the Admin Panel. */
+export const createSiteCode = () => String(randomInt(1_000_000)).padStart(6, '0');
+/** The code inside what was typed, spaces allowed, or null. Passwords are longer. */
+export const siteCodeIn = (text) => (/^\d{3}\s?\d{3}$/.test(text.trim()) ? text.replace(/\s/g, '') : null);
+// Without the key, a six-digit code could be found from its hash.
+export const hashSiteCode = (code) => keyed('site-code', code);
+/** Vercel writes the visitor's own address in this header, whatever they send themselves. */
+export const hashAddress = (req) => keyed('address', req.get('X-Real-IP') ?? req.ip);
 
 export function setSession(res, value) {
   res.cookie('admin', value, {

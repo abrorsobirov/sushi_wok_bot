@@ -129,3 +129,20 @@ model BotLogin {
   /// The last password message. Telegram may deliver it again after the sign-in is over.
   messageId  Int?
 }
+
+/// A one-time code from the bot for signing in to the Admin Panel.
+model SiteCode {
+  /// 0 is the admin, others are cashiers.
+  staffId   Int      @id
+  hash      String
+  expiresAt DateTime
+  /// Wrong codes typed by anyone while this one was valid.
+  tries     Int      @default(0)
+}
+
+/// Failed sign-ins to the Admin Panel by network address (kept as a hash).
+model SiteTry {
+  address String   @id
+  tries   Int      @default(0)
+  triedAt DateTime
+}

@@ -1,10 +1,12 @@
 import { InlineKeyboard } from 'grammy';
-import { isAdminPassword, isPassword } from '../middlewares/auth.middleware.js';
+import config from '../config/default.js';
+import { createSiteCode, hashSiteCode, isAdminPassword, isPassword } from '../middlewares/auth.middleware.js';
 import { BotLogin } from '../models/BotLogin.js';
 import { Cashier } from '../models/Cashier.js';
+import { SiteCode } from '../models/SiteLogin.js';
 import { User } from '../models/User.js';
 import { t } from '../utils/i18n.js';
-import { ADMIN, connectStaff, leaveChat } from './staffController.js';
+import { ADMIN, connectStaff, leaveChat, staffIdOf } from './staffController.js';
 
 /** "admin" or "kassir" if the message is only that word. In a longer message it is a customer's question. */
 export function roleIn(text) {
@@ -62,6 +64,19 @@ export async function cancelLogin(ctx) {
   await BotLogin.cancel(BigInt(ctx.from.id));
   await ctx.answerCallbackQuery();
   await ctx.editMessageText(t(await languageOf(ctx), 'Bekor qilindi. Savolingizni yozishingiz mumkin.'));
+}
+
+/** "kod" from a connected chat: a one-time code for the Admin Panel. Resolves to false for everyone else. */
+export async function sendSiteCode(ctx) {
+  if (!/^\/?(kod|код)[.!]?$/i.test(ctx.msg.text.trim())) return false;
+  const id = await staffIdOf(ctx.chat.id);
+  if (id === null) return false;
+  const code = createSiteCode();
+  await SiteCode.save(id, hashSiteCode(code));
+  await ctx.reply(`🔑 Saytga kirish kodi: <code>${code}</code>\n\n5 daqiqa ishlaydi, bir marta. Hech kimga bermang.`, {
+    parse_mode: 'HTML', reply_markup: new InlineKeyboard().url('Admin Panel', `${config.miniAppUrl}/admin`),
+  });
+  return true;
 }
 
 /** /chiqish: no more orders in this chat. */

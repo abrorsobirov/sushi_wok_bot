@@ -11,7 +11,7 @@ import { paymentLinks } from '../utils/payments.js';
 import { topicOf } from '../utils/questions.js';
 import { stageName, timeText, TIMES } from './deliveryController.js';
 import { loginFromBot, sendSiteCode } from './loginController.js';
-import { isStaff, staffChats } from './staffController.js';
+import { feeFromReply, isStaff, staffChats } from './staffController.js';
 import { weekHours } from '../utils/hours.js';
 
 const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
@@ -54,7 +54,9 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
     }
     case 'delivery': {
       const type = deliveryType(settings);
-      if (type === 'kassir') return null;
+      if (type === 'kassir') {
+        return say("🛵 Yetkazib berish pullik. Zakaz berganingizdan keyin kassir narxini qo'shib, jami summani shu yerga yozadi.");
+      }
       return type === 'bepul'
         ? say('🛵 Yetkazib berish hozir bepul.')
         : say("🛵 Yetkazib berish: 1 km uchun {sum} so'm, eng kami ham shu. Savatchada manzilni yozsangiz, aniq narxi chiqadi.", {
@@ -161,7 +163,9 @@ async function replyToCustomer(ctx) {
   const found = original?.from?.id === ctx.me.id && original.text?.match(/^(💬 Savol|🔔 Yangi zakaz) №(\d{1,9})\n/u);
   if (!found || !await isStaff(ctx.chat.id)) return false;
   const id = Number(found[2]);
-  const user = found[1].endsWith('Savol') ? await User.byId(id) : (await Order.byId(id))?.user;
+  const order = found[1].endsWith('Savol') ? null : await Order.byId(id);
+  if (await feeFromReply(ctx, order)) return true;
+  const user = order ? order.user : await User.byId(id);
   if (!user) {
     await ctx.reply('Bu mijoz topilmadi.');
     return true;

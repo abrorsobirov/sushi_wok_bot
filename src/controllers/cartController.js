@@ -51,14 +51,13 @@ const MIN_KM = 1;
 
 /**
  * What delivery to this point costs: { km, fee }.
- * Without a point or the restaurant's place km is null, and the cashier tells the customer the price.
+ * Without a point or the restaurant's place km is null, and then the cashier writes the price.
  */
 export function quoteDelivery(settings, point) {
   const type = deliveryType(settings);
   if (!point || settings.lat === null) return { km: null, fee: 0 };
   // The same rounding as staff see, so that the customer can check the price.
   const km = Number(distanceKm(settings, point).toFixed(1));
-  if (km > settings.deliveryMaxKm) throw new BadRequest('Bu joyga yetkazib bera olmaymiz: juda uzoq.');
   const fee = type === 'km' ? Math.round((Math.max(km, MIN_KM) * settings.deliveryPerKm) / 100) * 100 : 0;
   return { km, fee };
 }
@@ -81,7 +80,8 @@ export async function getDelivery(req, res) {
 }
 
 export async function getOrders(req, res) {
-  res.json(await Order.ofUser(req.telegramUser.id));
+  // Which member of staff wrote the price is not the customer's business.
+  res.json((await Order.ofUser(req.telegramUser.id)).map(({ feeBy, ...order }) => order));
 }
 
 export function parseOrder(body) {
@@ -137,6 +137,7 @@ export async function createOrder(req, res) {
     throw new BadRequest("Bu to'lov turi hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
   const { fee } = quoteDelivery(settings, pointOf(location));
+  const feePending = deliveryType(settings) !== 'bepul' && !fee;
   const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
   // The customer must never pay a sum other than the one they saw.
   if (req.body.total !== total) {
@@ -144,14 +145,14 @@ export async function createOrder(req, res) {
   }
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, username: req.telegramUser.username, phone });
   const order = await Order.create({
-    userId: user.id, items, total, location, comment, payment, deliveryFee: fee,
+    userId: user.id, items, total, location, comment, payment, deliveryFee: fee, feePending,
   });
-  if (payment === 'naqd' || isManual(payment)) {
+  if (feePending || payment === 'naqd' || isManual(payment)) {
     await Promise.all([
-      confirmOrder(user, isManual(payment) && { order, settings }),
+      confirmOrder(user, { order, settings }),
       notifyStaff(order, user),
     ]);
-    return res.status(201).json({ id: order.id, payUrl: paymentLinks(settings)[payment] });
+    return res.status(201).json({ id: order.id, payUrl: feePending ? undefined : paymentLinks(settings)[payment] });
   }
   try {
     res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order, user.language) });

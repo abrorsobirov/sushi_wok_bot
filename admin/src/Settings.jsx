@@ -30,7 +30,7 @@ const aboutOf = ({ halal, founder, reviews, ...settings }) => ({
 /** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
-  const [delivery, setDelivery] = useState({ perKm: '', maxKm: '' });
+  const [perKm, setPerKm] = useState('');
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
   const [links, setLinks] = useState({ paymeLink: '', clickLink: '' });
   const [contacts, setContacts] = useState(null);
@@ -41,7 +41,7 @@ export default function Settings({ onPlaced }) {
 
   const show = (saved) => {
     setSettings(saved);
-    setDelivery({ perKm: saved.deliveryPerKm, maxKm: saved.deliveryMaxKm });
+    setPerKm(saved.deliveryPerKm);
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
     setLinks({ paymeLink: saved.paymeLink, clickLink: saved.clickLink });
     setContacts(contactsOf(saved));
@@ -79,7 +79,7 @@ export default function Settings({ onPlaced }) {
     );
 
   if (!settings) return error && <p className="error" role="alert">{error}</p>;
-  const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon } = settings;
+  const { deliveryPaid, deliveryPerKm, cashierPrices, lat, lon } = settings;
   const cardChanged =
     digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
   const linksChanged = LINKS.some(([key]) => links[key].trim() !== settings[key]);
@@ -89,7 +89,6 @@ export default function Settings({ onPlaced }) {
     ...Object.fromEntries(NUMBERS.map(([key]) => [key, Number(about[key])])),
   };
   const aboutChanged = Object.keys(aboutTyped).some((key) => aboutTyped[key] !== settings[key]);
-  const typed = { deliveryPerKm: Number(delivery.perKm), deliveryMaxKm: Number(delivery.maxKm) };
 
   return (
     <section className="panel delivery">
@@ -99,30 +98,31 @@ export default function Settings({ onPlaced }) {
             type="checkbox" role="switch" checked={deliveryPaid}
             onChange={() => save({ deliveryPaid: !deliveryPaid })}
           />
-          <span>Yetkazib berish: <b>{deliveryPaid ? `1 km = ${money(deliveryPerKm)}` : 'bepul'}</b></span>
+          <span>Yetkazib berish: <b>{deliveryPaid ? 'pullik' : 'bepul'}</b></span>
         </label>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            save(typed);
-          }}
-        >
-          <label>
-            1 km narxi, so'm
+        {deliveryPaid && (
+          <label className="switch">
             <input
-              type="number" min="1" step="1" required
-              value={delivery.perKm} onChange={(e) => setDelivery({ ...delivery, perKm: e.target.value })}
+              type="checkbox" role="switch" checked={cashierPrices}
+              onChange={() => save({ cashierPrices: !cashierPrices })}
             />
+            <span>Narxi: <b>{cashierPrices ? 'har zakazga kassir yozadi' : `1 km = ${money(deliveryPerKm)}`}</b></span>
           </label>
-          <label>
-            Eng uzog'i, km
-            <input
-              type="number" min="1" max="500" step="1" required
-              value={delivery.maxKm} onChange={(e) => setDelivery({ ...delivery, maxKm: e.target.value })}
-            />
-          </label>
-          {(typed.deliveryPerKm !== deliveryPerKm || typed.deliveryMaxKm !== deliveryMaxKm) && <button>Saqlash</button>}
-        </form>
+        )}
+        {deliveryPaid && !cashierPrices && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              save({ deliveryPerKm: Number(perKm) });
+            }}
+          >
+            <label>
+              1 km narxi, so'm
+              <input type="number" min="1" step="1" required value={perKm} onChange={(e) => setPerKm(e.target.value)} />
+            </label>
+            {Number(perKm) !== deliveryPerKm && <button>Saqlash</button>}
+          </form>
+        )}
       </div>
       <form
         className="line"

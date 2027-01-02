@@ -29,6 +29,25 @@ function Times({ title, onPick }) {
   );
 }
 
+/** The price of delivery that staff add to the order. The customer then gets the whole sum in the bot. */
+function Fee({ order, onSave }) {
+  const [fee, setFee] = useState(order.feePending ? '' : String(order.deliveryFee));
+  const save = (event) => {
+    event.preventDefault();
+    onSave({ fee: Number(fee), was: order.feePending ? null : order.deliveryFee });
+  };
+  return (
+    <form className="fee" onSubmit={save}>
+      <label>
+        Yetkazish narxi, so'm
+        <input type="number" inputMode="numeric" min="0" max="5000000" step="1" required placeholder="15000"
+          value={fee} onChange={(e) => setFee(e.target.value)} />
+      </label>
+      <button className="button">Mijozga yuborish</button>
+    </form>
+  );
+}
+
 /** Where the order is, one button for what comes next, and a way back after a wrong click. */
 function Stage({ order, onChange }) {
   const [busy, setBusy] = useState(false);
@@ -45,7 +64,14 @@ function Stage({ order, onChange }) {
     <fieldset className="stage" disabled={busy}>
       <b className={`state ${order.status}`}>{STAGES[at][1]}</b>
       {moving && order.minutes && <div className="muted">≈ {arrival(order)} gacha</div>}
-      {at === 0 && <Times title="Necha daqiqada boradi?" onPick={(minutes) => act({ minutes })} />}
+      {order.feePending && <Fee order={order} onSave={act} />}
+      {at === 0 && !order.feePending && <Times title="Necha daqiqada boradi?" onPick={(minutes) => act({ minutes })} />}
+      {next && order.feeBy && !order.paidAt && (
+        <details key={order.deliveryFee}>
+          <summary>Yetkazish narxini o'zgartirish</summary>
+          <Fee order={order} onSave={act} />
+        </details>
+      )}
       {moving && <button className="button" onClick={() => move(next[0])}>{next[2]}</button>}
       {moving && (
         <details key={order.acceptedAt}>
@@ -69,7 +95,7 @@ function Payment({ order, onTransferred }) {
           🧾 Chekni ko'rish
         </a>
       )}
-      {!order.paymentId && (
+      {!order.paymentId && !order.feePending && (
         <button className="small" onClick={() => onTransferred(!order.paidAt)}>
           {order.paidAt ? 'Bekor qilish' : "To'landi"}
         </button>
@@ -176,8 +202,8 @@ export default function Orders({ isAdmin }) {
                   </td>
                   <td className="nowrap">
                     <b>{money(o.total)}</b>
-                    {o.feeMissing && <div className="unpaid">+ yetkazish</div>}
-                    {o.deliveryFee > 0 && <div className="muted">yetkazish {money(o.deliveryFee)}</div>}
+                    {o.feePending && <div className="unpaid">+ yetkazish</div>}
+                    {o.deliveryFee > 0 && <div className="muted">yetkazish {money(o.deliveryFee)}{o.feeBy && <><br />{o.feeBy} yozgan</>}</div>}
                     <div><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></div>
                   </td>
                   <td>

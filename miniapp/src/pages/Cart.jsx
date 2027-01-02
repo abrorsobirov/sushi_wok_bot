@@ -27,12 +27,14 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
   const byDistance = data.delivery.type === 'km';
+  // Then the cashier adds it to the sum and the customer pays after that.
+  const isPricedLater = data.delivery.type === 'kassir' || (byDistance && !place?.found);
   const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, place?.fee ?? 0);
   const byCard = [
     ...(data.card ? ['karta'] : []),
     ...['payme', 'click'].filter((id) => data.links[id] || (canPayOnline && data.payments.includes(id))),
   ];
-  const online = payment !== 'naqd' && payment !== 'karta';
+  const online = payment !== 'naqd' && payment !== 'karta' && !isPricedLater;
 
   const locate = async (where) => {
     const mine = ++lookup.current;
@@ -72,10 +74,10 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
 
   const deliveryText = () => {
     if (data.delivery.type === 'bepul') return t('Bepul');
-    if (!byDistance) return t('Narxini kassir aytadi');
+    if (!byDistance) return t("Pullik, narxini kassir qo'shadi");
     if (place?.searching) return '…';
     if (place?.found) return money(place.fee);
-    return place ? t('Narxini kassir aytadi') : t('Manzilni yozing');
+    return place ? t("Pullik, narxini kassir qo'shadi") : t('Manzilni yozing');
   };
   const fillPhone = async () => {
     const number = await askPhone();
@@ -232,9 +234,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
           ))}
         </fieldset>
       )}
-      {payment === 'karta' && <CardNumber card={data.card} total={total} />}
-      {payment === 'karta' && <p className="hint">{t("Buyurtmani tasdiqlang, keyin o'tkazma chekini yuboring.")}</p>}
-      {data.links[payment] && (
+      {payment === 'karta' && !isPricedLater && <CardNumber card={data.card} total={total} />}
+      {payment === 'karta' && !isPricedLater && <p className="hint">{t("Buyurtmani tasdiqlang, keyin o'tkazma chekini yuboring.")}</p>}
+      {data.links[payment] && !isPricedLater && (
         <p className="hint">{t("Buyurtmani tasdiqlasangiz, {name} ochiladi. To'lagach, chekini yuboring.", { name: paymentName(payment) })}</p>
       )}
 
@@ -245,6 +247,12 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
         <p className="hint">{t('1 km uchun {sum}', { sum: money(data.delivery.perKm) })}</p>
       )}
       <p className="total">{t('Jami')} <b>{money(total)}</b></p>
+      {isPricedLater && !place?.searching && (
+        <p className="hint">
+          {t("Yetkazish puli bu summaga kirmagan. Kassir uni qo'shib, jami summani botga yozadi.")}
+          {payment !== 'naqd' && ` ${t("Pulni shundan keyin to'laysiz.")}`}
+        </p>
+      )}
       {currentCurrency() === 'usd' && (
         <p className="hint">{t("To'lov so'mda: {sum}. Dollar narxi Markaziy bank kursi bo'yicha, taxminiy.", { sum: som(total) })}</p>
       )}

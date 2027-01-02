@@ -147,6 +147,7 @@ export async function paidFromBot(ctx) {
   await setTransferred(id, true);
   const order = await Order.byId(id);
   if (!order) return ctx.answerCallbackQuery({ text: 'Bu zakaz topilmadi.' });
+  if (order.feePending) return ctx.answerCallbackQuery({ text: 'Avval zakazga yetkazish narxini yozing.', show_alert: true });
   await ctx.answerCallbackQuery({ text: "✅ To'langan" });
   try {
     await ctx.editMessageCaption({ caption: staffCaption(order, order.user), reply_markup: staffButtons(order) });

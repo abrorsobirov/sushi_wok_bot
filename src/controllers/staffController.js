@@ -4,11 +4,11 @@ import {
 } from '../middlewares/auth.middleware.js';
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
-import { feeMissing, Settings } from '../models/Settings.js';
+import { Settings } from '../models/Settings.js';
 import { accountOf, nameLink } from '../utils/customer.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isRoughPlace } from '../utils/places.js';
-import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
+import { acceptOrder, moveOrder, orderButtons, priceDelivery, stageName, timeText } from './deliveryController.js';
 
 const MIN_PASSWORD = 8;
 export const ADMIN = 0; // Cashier ids start at 1.
@@ -126,16 +126,15 @@ export function orderText(order, user, settings) {
     '',
     ...order.items.map((i) => `${i.name} × ${i.qty}`),
     '',
-    `Jami: ${spaced(order.total)} so'm`,
+    `Jami: ${spaced(order.total)} so'm${order.feePending ? ', yetkazishsiz' : ''}`,
     order.deliveryFee > 0 && `Shundan yetkazish: ${spaced(order.deliveryFee)} so'm`,
-    feeMissing(order, settings) && `❗️ Yetkazish narxi qo'shilmagan: ${settings.lat === null
-      ? "Admin Panel'da restoran joyi belgilanmagan" : "manzil topilmadi, mijozga o'zingiz ayting"}`,
+    order.feePending && '❗️ Yetkazish narxini tanlang yoki shu xabarga «Ответить» qilib faqat summani yozing, masalan 15000',
     `To'lov: ${PAYMENTS[order.payment]}${order.payment === 'naqd' ? '' : order.paidAt ? ", to'langan" : order.receiptId ? ', chek keldi' : ", to'lanmagan"}`,
     '',
     `Mijoz: ${[user.name, accountOf(user), user.phone].filter(Boolean).join(', ')}`,
     `Manzil: ${order.location}`,
     km && `Masofa: ≈ ${km} km`,
-    km && isRoughPlace(order.location) && "❗️ Bu uy xaritada yo'q: masofa va yetkazish narxi ko'chasi bo'yicha, taxminiy.",
+    km && isRoughPlace(order.location) && "❗️ Bu uy xaritada yo'q: masofa ko'chasi bo'yicha, taxminiy.",
     '',
     '↩️ Mijozga yozish uchun shu xabarga «Ответить» qiling.',
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
@@ -155,6 +154,63 @@ export async function staffChats() {
 }
 export const isStaff = async (chatId) => (await staffChats()).includes(BigInt(chatId ?? 0));
 
+/** The message shows where the order is now: someone else may have moved it since. */
+async function refreshOrder(ctx, messageId, order, settings, isPricing) {
+  const text = `${orderText(order, order.user, settings).slice(0, 4000)}\n\n${stateOf(order)}`;
+  try {
+    await ctx.api.editMessageText(ctx.chat.id, messageId, text, {
+      entities: nameLink(text, order.user),
+      reply_markup: orderButtons(order, isPricing),
+      link_preview_options: { is_disabled: true },
+    });
+  } catch (error) {
+    // Telegram refuses an edit that changes nothing, as after a double tap.
+    if (!/not modified/.test(error.message)) throw error;
+  }
+}
+const stateOf = (order) => `▶️ ${stageName(order.status)}${order.minutes ? `, ${timeText(order.minutes)}` : ''}`;
+
+/** Who works in this chat, as written next to a price. */
+async function staffName(chatId) {
+  const id = await staffIdOf(chatId);
+  return id ? (await Cashier.byId(id)).name : 'Admin';
+}
+
+/** A price of delivery under an order's message, or the button that shows the prices again. */
+export async function feeFromBot(ctx) {
+  if (!await isStaff(ctx.chat?.id)) {
+    return ctx.answerCallbackQuery({ text: "Sizga ruxsat yo'q.", show_alert: true });
+  }
+  const [, orderId, fee, was] = ctx.match;
+  const id = Number(orderId);
+  const isPricing = fee === 'edit';
+  const done = isPricing
+    || await priceDelivery(id, Number(fee), was === 'yoq' ? null : Number(was), await staffName(ctx.chat.id));
+  const [order, settings] = await Promise.all([Order.byId(id), Settings.get()]);
+  if (!order) return ctx.answerCallbackQuery({ text: 'Bu zakaz topilmadi.' });
+  await ctx.answerCallbackQuery(isPricing ? undefined : {
+    text: `${done ? 'Mijozga yozildi' : "Oldin o'zgartirilgan"}. Yetkazish: ${spaced(order.deliveryFee)} so'm`,
+  });
+  await refreshOrder(ctx, ctx.msg.message_id, order, settings, isPricing && !order.paidAt ? true : undefined);
+}
+
+/** A sum alone, in reply to an order without a price of delivery. Resolves to false if it is something else. */
+export async function feeFromReply(ctx, order) {
+  const typed = ctx.msg.text.trim().match(/^(\d[\d\s.,]*?)\s*(?:so['‘’ʻ]?m|сум|сўм)?$/iu);
+  if (!typed || !order?.feePending) return false;
+  try {
+    await priceDelivery(order.id, Number(typed[1].replace(/\D/g, '')), null, await staffName(ctx.chat.id));
+  } catch (error) {
+    if (!(error instanceof BadRequest)) throw error;
+    await ctx.reply(`❌ ${error.message}`);
+    return true;
+  }
+  const [priced, settings] = await Promise.all([Order.byId(order.id), Settings.get()]);
+  await ctx.reply(`✅ №${order.id}: yetkazish ${spaced(priced.deliveryFee)} so'm, jami ${spaced(priced.total)} so'm. Mijozga yozildi.`);
+  await refreshOrder(ctx, ctx.msg.reply_to_message.message_id, priced, settings);
+  return true;
+}
+
 /** A button under an order's message in a staff member's chat: a delivery time or the next stage. */
 export async function orderFromBot(ctx) {
   if (!await isStaff(ctx.chat?.id)) {
@@ -165,20 +221,9 @@ export async function orderFromBot(ctx) {
   const done = action === 'ok' ? await acceptOrder(id, Number(value)) : await moveOrder(id, value, to);
   const [order, settings] = await Promise.all([Order.byId(id), Settings.get()]);
   if (!order) return ctx.answerCallbackQuery({ text: 'Bu zakaz topilmadi.' });
-  // Someone else may have moved the order since, so the message always shows where it is now.
-  const state = `▶️ ${stageName(order.status)}${order.minutes ? `, ${timeText(order.minutes)}` : ''}`;
-  await ctx.answerCallbackQuery({ text: done ? state : `Oldin o'zgartirilgan. ${state}` });
-  try {
-    const text = `${orderText(order, order.user, settings).slice(0, 4000)}\n\n${state}`;
-    await ctx.editMessageText(text, {
-      entities: nameLink(text, order.user),
-      reply_markup: orderButtons(order),
-      link_preview_options: { is_disabled: true },
-    });
-  } catch (error) {
-    // Telegram refuses an edit that changes nothing, as after a double tap.
-    if (!/not modified/.test(error.message)) throw error;
-  }
+  const refused = order.feePending ? 'Avval yetkazish narxini tanlang.' : `Oldin o'zgartirilgan. ${stateOf(order)}`;
+  await ctx.answerCallbackQuery({ text: done ? stateOf(order) : refused });
+  await refreshOrder(ctx, ctx.msg.message_id, order, settings);
 }
 
 /** Tells the admin and every cashier. The order is already saved, so nothing here may fail it. */

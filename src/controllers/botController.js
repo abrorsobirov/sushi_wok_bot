@@ -2,7 +2,7 @@ import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { LANGUAGES, t } from '../utils/i18n.js';
-import { paymentLinks } from '../utils/payments.js';
+import { isManual, isOffered, paymentLinks } from '../utils/payments.js';
 import { User } from '../models/User.js';
 import { joinBot } from './staffController.js';
 
@@ -68,33 +68,65 @@ export async function saveContact(ctx) {
 const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
 const spaced = (number) => String(number).replace(/\B(?=(\d{3})+$)/g, ' ');
 
-/**
- * The order is already saved, so a failed message must not fail the order.
- * If staff confirm the payment, the message also says how much to pay and where.
- */
-export async function confirmOrder({ telegramId, language }, transfer) {
-  let text = t(language, 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣');
-  const options = {};
-  if (transfer) {
-    const { order, settings } = transfer;
-    const url = paymentLinks(settings)[order.payment];
-    const values = { id: order.id, sum: spaced(order.total) };
-    text += url
-      ? `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni {name} orqali to'lang.", { ...values, name: PAYMENT_NAMES[order.payment] })}`
-      : `\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", values)}`
-        + `\n${settings.cardNumber}\n${settings.cardHolder}`;
-    // A tap on the number itself copies it in every Telegram app, also where the button doesn't.
-    if (!url) {
-      options.entities = [{ type: 'code', offset: text.lastIndexOf(settings.cardNumber), length: settings.cardNumber.length }];
-    }
-    text += `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
-    options.reply_markup = url
-      ? new InlineKeyboard().url(t(language, "{name} orqali to'lash", { name: PAYMENT_NAMES[order.payment] }), url)
-      : new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), settings.cardNumber);
+/** How to pay for an order whose payment staff confirm: { text, entities, reply_markup }, to come after `before`. */
+function howToPay(before, order, settings, language) {
+  const url = paymentLinks(settings)[order.payment];
+  const values = { id: order.id, sum: spaced(order.total) };
+  const receipt = `\n\n${t(language, "O'tkazgach, chekni shu yerga yuboring: rasm yoki PDF.")}`;
+  if (url) {
+    const name = PAYMENT_NAMES[order.payment];
+    return {
+      text: `${before}\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni {name} orqali to'lang.", { ...values, name })}${receipt}`,
+      reply_markup: new InlineKeyboard().url(t(language, "{name} orqali to'lash", { name }), url),
+    };
   }
+  const { cardNumber, cardHolder } = settings;
+  const start = `${before}\n\n${t(language, "№{id} buyurtma uchun {sum} so'mni shu kartaga o'tkazing:", values)}\n`;
+  return {
+    text: `${start}${cardNumber}\n${cardHolder}${receipt}`,
+    // A tap on the number itself copies it in every Telegram app, also where the button doesn't.
+    entities: [{ type: 'code', offset: start.length, length: cardNumber.length }],
+    reply_markup: new InlineKeyboard().copyText(t(language, 'Karta raqamini nusxalash'), cardNumber),
+  };
+}
+
+/** The order is already saved, so a failed message fails nothing. */
+async function tell({ telegramId }, { text, ...options }) {
   try {
     await bot.api.sendMessage(Number(telegramId), text, options);
   } catch (error) {
     console.error('Mijozga xabar yuborilmadi:', error.message);
   }
+}
+
+/** If staff confirm the payment, the message also says how much to pay and where, once the sum is known. */
+export async function confirmOrder(user, { order, settings } = {}) {
+  const { language } = user;
+  const text = t(language, 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣');
+  if (order?.feePending) {
+    const next = order.payment === 'naqd'
+      ? "🛵 Yetkazib berish pullik. Kassir narxini qo'shib, jami summani shu yerga yozadi."
+      : "🛵 Yetkazib berish pullik. Kassir narxini qo'shib, jami summani shu yerga yozadi. Pulni shundan keyin to'laysiz.";
+    return tell(user, { text: `${text}\n\n${t(language, next)}` });
+  }
+  return tell(user, order && isManual(order.payment) ? howToPay(text, order, settings, language) : { text });
+}
+
+/** Staff wrote the price of delivery: tells the customer the whole sum and, if they pay by card, where to pay it. */
+export async function tellTotal(order, settings) {
+  const { user } = order;
+  const { language } = user;
+  const values = {
+    id: order.id, food: spaced(order.total - order.deliveryFee), fee: spaced(order.deliveryFee), sum: spaced(order.total),
+  };
+  const text = [
+    t(language, order.deliveryFee
+      ? "🛵 №{id} buyurtma\nTaomlar: {food} so'm\nYetkazish: {fee} so'm\nJami: {sum} so'm"
+      : "🛵 №{id} buyurtma\nYetkazish: bepul\nJami: {sum} so'm", values),
+    t(language, "Savolingiz bo'lsa yoki fikringiz o'zgarsa, shu yerga yozing."),
+  ].join('\n\n');
+  const canPay = isManual(order.payment) && isOffered(order.payment, settings);
+  return tell(user, canPay ? howToPay(text, order, settings, language) : {
+    text, reply_markup: new InlineKeyboard().webApp(t(language, 'Zakazni kuzatish'), config.miniAppUrl),
+  });
 }

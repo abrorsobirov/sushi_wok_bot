@@ -12,6 +12,7 @@ import { topicOf } from '../utils/questions.js';
 import { stageName, timeText, TIMES } from './deliveryController.js';
 import { loginFromBot, sendSiteCode } from './loginController.js';
 import { isStaff, staffChats } from './staffController.js';
+import { weekHours } from '../utils/hours.js';
 
 const PAYMENT_NAMES = { payme: 'Payme', click: 'Click' };
 const SHOWN_ORDERS = 3;
@@ -69,7 +70,12 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
         ? say("💳 To'lov turlari: {ways}. Zakaz berayotganda tanlaysiz.", { ways: ways.join(', ') })
         : say("💵 To'lov naqd, zakaz yetkazilganda.");
     }
-    case 'hours': return settings.hours ? say('🕒 Ish vaqtimiz: {text}', { text: settings.hours }) : null;
+    case 'hours': {
+      if (!settings.hours) return null;
+      const week = weekHours(settings.hours, language);
+      const text = week ? week.map(({ name, time }) => `\n${name}: ${time}`).join('') : settings.hours;
+      return say('🕒 Ish vaqtimiz: {text}', { text });
+    }
     case 'address': return settings.address ? say('📍 Manzilimiz: {text}', { text: settings.address }) : null;
     case 'phone': return settings.phone ? say('📞 Telefonimiz: {text}', { text: settings.phone }) : null;
     case 'menu': return say('📖 Barcha taomlar va narxlar menyuda. Tugmani bosing.');

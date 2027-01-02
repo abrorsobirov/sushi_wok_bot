@@ -133,6 +133,9 @@ test('ready answers say only what is true now', () => {
   assert.match(say('payment', { cardNumber: '1' }), /kartaga/);
   assert.equal(say('hours'), null);
   assert.match(say('hours', { hours: '10:00-23:00' }), /10:00-23:00/);
+  const week = say('hours', { hours: 'Du 10:00–22:00, Se–Ya 10:00–23:00' });
+  assert.match(week, /Dushanba: 10:00–22:00\nSeshanba: 10:00–23:00[\s\S]*Yakshanba: 10:00–23:00$/);
+  assert.match(say('hours', { hours: 'Du 10:00–22:00' }), /: Du 10:00/);
   const order = { id: 7, status: 'yolda', minutes: 40, acceptedAt: new Date(30 * 60000) };
   assert.match(say('order', {}, [order, { id: 6, status: 'yetkazildi' }]), /№7: kuryer yo'lda\. Taxminan 10 daqiqada/);
   assert.match(say('order', {}, [{ ...order, minutes: 30 }]), /vaqt o'tibdi/);

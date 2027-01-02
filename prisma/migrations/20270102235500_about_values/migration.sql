@@ -5,3 +5,7 @@ UPDATE "Settings" SET
   "servedCount" = CASE WHEN "servedCount" = 0 THEN 500000 ELSE "servedCount" END,
   "deliveredCount" = CASE WHEN "deliveredCount" = 0 THEN 200000 ELSE "deliveredCount" END,
   "halal" = true;
+
+-- In this form the customer sees every weekday in their own language (src/utils/hours.js).
+UPDATE "Settings" SET "hours" = 'Du 10:00–22:00, Se–Ya 10:00–23:00'
+WHERE "hours" = '10:00–23:00, понедельник / dushanba 10:00–22:00';

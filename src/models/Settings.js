@@ -1,7 +1,8 @@
 import { prisma } from '../database/connection.js';
 
 const DEFAULTS = {
-  deliveryPaid: false, deliveryFee: 0, lat: null, lon: null, cardNumber: '', cardHolder: '', adminChatId: null,
+  deliveryPaid: false, deliveryFee: 0, lat: null, lon: null, cardNumber: '', cardHolder: '',
+  hours: '', address: '', phone: '', adminChatId: null,
 };
 
 export const Settings = {

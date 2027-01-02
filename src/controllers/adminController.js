@@ -83,6 +83,9 @@ export async function updateOrder(req, res) {
 export function parseSettings(body) {
   const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder } = body ?? {};
   const settings = {};
+  for (const key of ['hours', 'address', 'phone']) {
+    if (typeof body?.[key] === 'string') settings[key] = body[key].trim().slice(0, 200);
+  }
   if (deliveryPaid !== undefined) settings.deliveryPaid = deliveryPaid === true;
   if (deliveryFee !== undefined) settings.deliveryFee = parsePrice(deliveryFee, 'Yetkazish narxi');
   if (lat !== undefined || lon !== undefined) {

@@ -98,17 +98,22 @@ export function orderText(order, user, settings) {
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
 
+/** Everyone who gets new orders: the admin and the cashiers, each in their own chat. */
+export async function staffChats() {
+  const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
+  return [...new Set([settings.adminChatId, ...cashiers.map((c) => c.chatId)].filter(Boolean))];
+}
+export const isStaff = async (chatId) => (await staffChats()).includes(BigInt(chatId ?? 0));
+
 /** A button under an order's message in a staff member's chat: a delivery time or the next stage. */
 export async function orderFromBot(ctx) {
-  const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
-  const chat = BigInt(ctx.chat?.id ?? 0);
-  if (settings.adminChatId !== chat && !cashiers.some((c) => c.chatId === chat)) {
+  if (!await isStaff(ctx.chat?.id)) {
     return ctx.answerCallbackQuery({ text: "Sizga ruxsat yo'q.", show_alert: true });
   }
   const [, action, orderId, value, to] = ctx.match;
   const id = Number(orderId);
   const done = action === 'ok' ? await acceptOrder(id, Number(value)) : await moveOrder(id, value, to);
-  const order = await Order.byId(id);
+  const [order, settings] = await Promise.all([Order.byId(id), Settings.get()]);
   if (!order) return ctx.answerCallbackQuery({ text: 'Bu zakaz topilmadi.' });
   // Someone else may have moved the order since, so the message always shows where it is now.
   const state = `▶️ ${stageName(order.status)}${order.minutes ? `, ${timeText(order.minutes)}` : ''}`;
@@ -127,11 +132,10 @@ export async function orderFromBot(ctx) {
 /** Tells the admin and every cashier. The order is already saved, so nothing here may fail it. */
 export async function notifyStaff(order, user) {
   try {
-    const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
-    const chats = new Set([settings.adminChatId, ...cashiers.map((c) => c.chatId)].filter(Boolean));
+    const [settings, chats] = await Promise.all([Settings.get(), staffChats()]);
     const text = orderText(order, user, settings);
     const reply_markup = orderButtons(order);
-    const sent = await Promise.allSettled([...chats].map((chat) =>
+    const sent = await Promise.allSettled(chats.map((chat) =>
       bot.api.sendMessage(Number(chat), text, { reply_markup, link_preview_options: { is_disabled: true } })));
     for (const { reason } of sent) if (reason) console.error('Xodimga xabar yuborilmadi:', reason.message);
   } catch (error) {

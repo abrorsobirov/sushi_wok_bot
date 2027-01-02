@@ -75,6 +75,10 @@ model Settings {
   /// Customers may transfer money to this card. Empty: not offered.
   cardNumber   String  @default("")
   cardHolder   String  @default("")
+  /// Ready answers in the bot. Empty: the question goes to the staff.
+  hours        String  @default("")
+  address      String  @default("")
+  phone        String  @default("")
   /// The admin's own Telegram chat, where new orders are sent.
   adminChatId  BigInt?
   /// Unused since cashiers have their own table.

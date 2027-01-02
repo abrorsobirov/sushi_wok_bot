@@ -9,6 +9,8 @@ const { parseSettings } = await import('../src/controllers/adminController.js');
 const { parseOrder } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
 const { acceptOrder, moveOrder, orderButtons, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
+const { readyAnswer } = await import('../src/controllers/chatController.js');
+const { topicOf } = await import('../src/utils/questions.js');
 const { orderText } = await import('../src/controllers/staffController.js');
 const { distanceKm, pointOf } = await import('../src/utils/distance.js');
 
@@ -91,4 +93,40 @@ test('an order moves one stage at a time', async () => {
   assert.deepEqual(data('kutilmoqda'), ['ok:7:30', 'ok:7:40', 'ok:7:60', 'ok:7:90']);
   assert.deepEqual(data('kuryer'), ['st:7:kuryer:yolda', 'st:7:kuryer:tasdiqlandi']);
   assert.deepEqual(data('yetkazildi'), ['st:7:yetkazildi:yolda']);
+});
+
+test('the bot knows what a question is about', () => {
+  const cases = {
+    order: ['Zakazim qani?', 'Буюртмам қачон келади', 'где мой заказ', 'qachon yetib keladi', 'soat nechada keladi'],
+    hours: ['Ish vaqtingiz qanday', 'soat nechagacha ishlaysizlar?', 'Сиз очиқмисиз', 'до скольки работаете'],
+    address: ['Manzilingiz qayerda', 'qaerdasiz', 'адрес?'],
+    delivery: ['Yetkazib berish qancha', 'dostafka pullikmi', 'Доставка бесплатно?'],
+    payment: ["karta orqali to'lasa bo'ladimi", 'To‘lov qanday', 'тўлов'],
+    menu: ['menyu', 'setlar narxi', 'Сколько стоит сет'],
+    hello: ['Salom', 'Assalomu alaykum', 'Здравствуйте!'],
+    thanks: ['Rahmat!', 'katta raxmat', 'спасибо'],
+    kassir: [
+      'Salom, tug\'ilgan kunga 20 kishilik joy bormi', 'Zakazim sovuq keldi', 'zakazni bekor qiling', 'Kassir, menyu haqida savol',
+      `menyu ${'a'.repeat(130)}`, '👍',
+    ],
+  };
+  for (const [topic, texts] of Object.entries(cases)) {
+    for (const text of texts) assert.equal(topicOf(text), topic, text);
+  }
+});
+
+test('ready answers say only what is true now', () => {
+  const settings = { deliveryPaid: false, deliveryFee: 15000, cardNumber: '', hours: '', address: '', phone: '' };
+  const say = (topic, changes, orders) => readyAnswer(topic, { settings: { ...settings, ...changes }, orders, now: 60 * 60000 });
+  assert.match(say('delivery'), /bepul/);
+  assert.match(say('delivery', { deliveryPaid: true }), /15 000 so'm/);
+  assert.doesNotMatch(say('payment'), /kartaga/);
+  assert.match(say('payment', { cardNumber: '1' }), /kartaga/);
+  assert.equal(say('hours'), null);
+  assert.match(say('hours', { hours: '10:00-23:00' }), /10:00-23:00/);
+  const order = { id: 7, status: 'yolda', minutes: 40, acceptedAt: new Date(30 * 60000) };
+  assert.match(say('order', {}, [order, { id: 6, status: 'yetkazildi' }]), /№7: kuryer yo'lda\. Taxminan 10 daqiqada/);
+  assert.match(say('order', {}, [{ ...order, minutes: 30 }]), /vaqt o'tibdi/);
+  assert.match(say('order', {}, [{ id: 6, status: 'yetkazildi' }]), /zakazingiz yo'q/);
+  assert.equal(say('kassir'), null);
 });

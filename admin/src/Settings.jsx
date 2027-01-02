@@ -4,11 +4,19 @@ import { api, money } from './api.js';
 const digits = (text) => text.replace(/\D/g, '').slice(0, 16);
 const groups = (text) => digits(text).replace(/(\d{4})(?=\d)/g, '$1 ');
 
+const CONTACTS = [
+  ['hours', 'Ish vaqti', 'har kuni 10:00 dan 23:00 gacha'],
+  ['address', 'Manzil', "ko'cha, uy, mo'ljal"],
+  ['phone', 'Telefon', '+998 90 123 45 67'],
+];
+const contactsOf = ({ hours, address, phone }) => ({ hours, address, phone });
+
 /** What only the admin may set: delivery price, card, the restaurant's place. */
 export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
   const [fee, setFee] = useState('');
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
+  const [contacts, setContacts] = useState(null);
   const [place, setPlace] = useState('');
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
@@ -17,6 +25,7 @@ export default function Settings({ onPlaced }) {
     setSettings(saved);
     setFee(saved.deliveryFee || '');
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
+    setContacts(contactsOf(saved));
     setError('');
   };
   useEffect(() => {
@@ -53,6 +62,7 @@ export default function Settings({ onPlaced }) {
   const { deliveryPaid, deliveryFee, lat, lon } = settings;
   const cardChanged =
     digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
+  const contactsChanged = CONTACTS.some(([key]) => contacts[key].trim() !== settings[key]);
   const typed = Number(fee || 0);
 
   return (
@@ -97,6 +107,25 @@ export default function Settings({ onPlaced }) {
           value={card.cardHolder} onChange={(e) => setCard({ ...card, cardHolder: e.target.value })}
         />
         {cardChanged && <button>Kartani saqlash</button>}
+      </form>
+      <form
+        className="contacts"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(contacts);
+        }}
+      >
+        <p>Bot mijozlarga shularni o'zi aytadi. Bo'sh qolsa, savol kassirga boradi.</p>
+        {CONTACTS.map(([key, label, example]) => (
+          <label key={key}>
+            {label}
+            <input
+              placeholder={`Masalan: ${example}`} maxLength={200}
+              value={contacts[key]} onChange={(e) => setContacts({ ...contacts, [key]: e.target.value })}
+            />
+          </label>
+        ))}
+        {contactsChanged && <button>Saqlash</button>}
       </form>
       <div className="line">
         {lat === null ? (

@@ -1,16 +1,19 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-  BadRequest, createCashierSession, createSession, isAdminPassword, isPassword, parseId, setSession,
+  BadRequest, createCashierSession, createSession, hashAddress, hashSiteCode, isAdminPassword, isPassword, parseId,
+  setSession, siteCodeIn,
 } from '../middlewares/auth.middleware.js';
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { feeMissing, Settings } from '../models/Settings.js';
+import { SiteCode, SiteTry } from '../models/SiteLogin.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isPaymentLink } from '../utils/payments.js';
 import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
+import { ADMIN } from './staffController.js';
 
 const MAX_PRICE = 100_000_000;
 
@@ -47,19 +50,34 @@ export function parseProduct(body) {
   return product;
 }
 
+/** Whose password or one-time code this is: { role, cashier }, or null. */
+async function findStaff(text) {
+  const code = siteCodeIn(text);
+  if (code) {
+    const id = await SiteCode.use(hashSiteCode(code));
+    if (id === ADMIN) return { role: 'admin' };
+    const cashier = id ? await Cashier.byId(id) : null;
+    return cashier && { role: 'cashier', cashier };
+  }
+  if (isAdminPassword(text)) return { role: 'admin' };
+  const cashier = (await Cashier.all()).find((c) => isPassword(text, c.passwordHash));
+  return cashier ? { role: 'cashier', cashier } : null;
+}
+
 export async function login(req, res) {
-  const password = req.body?.password;
-  if (isAdminPassword(password)) {
-    setSession(res, createSession());
-    return res.json({ role: 'admin' });
+  const address = hashAddress(req);
+  if (!await SiteTry.take(address)) {
+    return res.status(429).json({ error: "Juda ko'p xato urinish. 15 daqiqadan keyin qayta kiring." });
   }
-  const cashier = (await Cashier.all()).find((c) => isPassword(password, c.passwordHash));
-  if (cashier) {
-    setSession(res, createCashierSession(cashier));
-    return res.json({ role: 'cashier' });
+  const text = typeof req.body?.password === 'string' ? req.body.password : '';
+  const staff = await findStaff(text);
+  if (!staff) {
+    await sleep(1000); // Slows down password guessing.
+    return res.status(401).json({ error: "Parol yoki kod noto'g'ri." });
   }
-  await sleep(1000); // Slows down password guessing.
-  res.status(401).json({ error: "Parol noto'g'ri." });
+  await SiteTry.clear(address);
+  setSession(res, staff.cashier ? createCashierSession(staff.cashier) : createSession());
+  res.json({ role: staff.role });
 }
 
 export function logout(req, res) {

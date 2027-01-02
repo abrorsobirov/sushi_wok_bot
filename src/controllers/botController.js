@@ -27,7 +27,7 @@ export async function start(ctx) {
 const LANGUAGE_NAMES = { ru: '🇷🇺 Русский', uz: "🇺🇿 O'zbekcha", en: '🇬🇧 English' };
 
 function welcome(language) {
-  const keyboard = new InlineKeyboard().webApp(t(language, 'Buyurtma berish'), config.miniAppUrl).row();
+  const keyboard = new InlineKeyboard().webApp(`🍣 ${t(language, 'Buyurtma berish')}`, config.miniAppUrl).row();
   for (const other of LANGUAGES) if (other !== language) keyboard.text(LANGUAGE_NAMES[other], `lang:${other}`);
   return [
     t(language, 'Xush kelibsiz! 🍣 Sushi va wok buyurtma qilish uchun tugmani bosing.'), { reply_markup: keyboard },
@@ -40,7 +40,7 @@ export async function changeLanguage(telegramId, language) {
   try {
     await bot.api.setChatMenuButton({
       chat_id: telegramId,
-      menu_button: { type: 'web_app', text: t(language, 'Buyurtma berish'), web_app: { url: config.miniAppUrl } },
+      menu_button: { type: 'web_app', text: `🍣 ${t(language, 'Buyurtma berish')}`, web_app: { url: config.miniAppUrl } },
     });
   } catch (error) {
     console.error("Menyu tugmasi o'zgarmadi:", error.message);

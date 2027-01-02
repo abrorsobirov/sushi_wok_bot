@@ -230,3 +230,9 @@ test('only the bare word opens the staff sign-in', async () => {
   assert.deepEqual(['admin', ' Админ ', '/admin', 'Kassir', 'КАССИР.'].map(roleIn), ['admin', 'admin', 'admin', 'kassir', 'kassir']);
   assert.deepEqual(["Kassir, sous qo'shib berasizmi?", 'administrator', '', 'menyu'].map(roleIn), [null, null, null, null]);
 });
+
+test('six digits are a code from the bot, anything else is a password', async () => {
+  const { createSiteCode, siteCodeIn } = await import('../src/middlewares/auth.middleware.js');
+  assert.match(createSiteCode(), /^\d{6}$/);
+  assert.deepEqual(['012345', ' 012 345 ', '12345', '12345678', 'parol1'].map(siteCodeIn), ['012345', '012345', null, null, null]);
+});

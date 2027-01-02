@@ -24,12 +24,13 @@ export default function Login({ onDone }) {
       <img src="/images/logo.svg" alt="Sushi Wok" />
       <h1>Admin Panel</h1>
       <label>
-        Parol
+        Parol yoki botdagi kod
         <input
           type="password" autoComplete="current-password" required autoFocus
           value={password} onChange={(e) => setPassword(e.target.value)}
         />
       </label>
+      <p className="muted">Kod olish: botga «kod» deb yozing.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>Kirish</button>
     </form>

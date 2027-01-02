@@ -89,7 +89,7 @@ export async function connectStaff(ctx, id, cashier, note = '') {
   const name = cashier?.name ?? 'Admin';
   const before = cashier ? cashier.chatId : (await Settings.get()).adminChatId;
   await saveChat(id, chat);
-  await ctx.reply(`✅ ${name}, ulandingiz. Yangi zakazlar shu yerga keladi.\n\nTo'xtatish uchun: /chiqish${note}`);
+  await ctx.reply(`✅ ${name}, ulandingiz. Yangi zakazlar shu yerga keladi.\n\nSaytga kirish kodi: /kod\nTo'xtatish: /chiqish${note}`);
   const [settings, orders, chats] = await Promise.all([Settings.get(), Order.waiting(), staffChats()]);
   if (before && before !== chat && !chats.includes(before)) {
     await tell(before, `⚠️ ${name} boshqa Telegramdan ulandi, endi zakazlar bu yerga kelmaydi. Buni siz qilmagan bo'lsangiz, parolni almashtiring.`);
@@ -98,7 +98,15 @@ export async function connectStaff(ctx, id, cashier, note = '') {
     await tell(settings.adminChatId, `👤 Kassir ${name} botga ulandi.`);
   }
   // Orders from before would otherwise be seen only in the panel.
-  for (const order of orders) await sendOrder(ctx.chat.id, order, order.user, settings);
+  const sent = await Promise.allSettled(orders.map((order) => sendOrder(ctx.chat.id, order, order.user, settings)));
+  for (const { reason } of sent) if (reason) console.error('Kutayotgan zakaz yuborilmadi:', reason.message);
+}
+
+/** Whose orders come to this chat: 0 for the admin, a cashier's id, or null. */
+export async function staffIdOf(chatId) {
+  const chat = BigInt(chatId);
+  if ((await Settings.get()).adminChatId === chat) return ADMIN;
+  return (await Cashier.all()).find((c) => c.chatId === chat)?.id ?? null;
 }
 
 /** Resolves to false if nobody got orders in this chat. */

@@ -32,11 +32,17 @@ function row({ name, title, text, href, week }) {
 function rows(settings, say, language) {
   const { instagram, telegram, phone, address, hours, lat, lon } = settings;
   const account = (link) => `@${link.split('/').pop()}`;
-  const number = phone.match(/\+?\d[\d\s()-]{5,}/)?.[0].replace(/[^\d+]/g, '');
+  // A row for each number, so that every number can be pressed.
+  const phones = phone.split(/[,;\/]|\s+(?=\+)/).map((text) => text.trim()).filter(Boolean).reduce((all, text) => {
+    const number = text.match(/\+?\d[\d\s()-]{5,}/)?.[0].replace(/[^\d+]/g, '');
+    if (!number && all.length) all.at(-1).text += `, ${text}`;
+    else all.push({ text, href: number && `tel:${number}` });
+    return all;
+  }, []);
   const list = [];
   if (instagram) list.push({ name: 'instagram', title: 'Instagram', text: account(instagram), href: instagram });
   if (telegram) list.push({ name: 'telegram', title: 'Telegram', text: telegram.includes('/+') ? '' : account(telegram), href: telegram });
-  if (phone) list.push({ name: 'phone', title: say("Qo'ng'iroq qilish"), text: phone, href: number && `tel:${number}` });
+  for (const call of phones) list.push({ name: 'phone', title: say("Qo'ng'iroq qilish"), ...call });
   if (address || lat !== null) {
     list.push({
       name: 'place', title: say('Manzil'), text: address || say("Xaritada ko'rish"),

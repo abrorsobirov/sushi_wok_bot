@@ -248,6 +248,9 @@ test('the link page shows what the admin filled in, safely', async () => {
   assert.doesNotMatch(page({}), /<li>/);
   const full = page({ phone: '+998 90 123-45-67, 2-yo\'lak', hours: '<script>', lat: 40.8, lon: 72.3 });
   assert.match(full, /href="tel:\+998901234567"/);
+  const two = page({ phone: '+998 90 123 45 67, +998 97 765-43-21' });
+  assert.match(two, /tel:\+998901234567[\s\S]*tel:\+998977654321/);
+  assert.match(page({ phone: '+998901234567 +998977654321' }), /tel:\+998901234567"[\s\S]*tel:\+998977654321"/);
   assert.match(full, /query=40\.8,72\.3/);
   assert.match(full, /&#60;script&#62;/);
   assert.doesNotMatch(full, /Biz haqimizda/);

@@ -53,6 +53,27 @@ function googleStars({ googleRating: rating, googleCount }, say) {
 <b>${rating.toFixed(1).replace('.', ',')}</b><small>${say('Google xaritasida {n} ta baho', { n: googleCount })}</small></a>`;
 }
 
+/** What customers wrote on Google, word for word, beside the overall rating. */
+function customerReviews(settings, language) {
+  const say = (text, values) => safe(t(language, text, values));
+  const stars = googleStars(settings, say);
+  const list = (settings.reviews ?? '').split('\n').filter(Boolean).map((line) => {
+    const at = line.indexOf(':');
+    return `<li><b>${safe(line.slice(0, at))}</b> <span class="five" role="img" aria-label="5/5">★★★★★</span>
+<p>${safe(line.slice(at + 1).trim())}</p></li>`;
+  });
+  const { googleCount: n, googleFive: five } = settings;
+  const most = stars && five > 0 && five <= n && `<p>${say("{n} kishidan {five} tasi 5 yulduz qo'ygan.", { n, five })}</p>`;
+  if (!stars && !list.length) return '';
+  return `<section>
+<h2>${say('Mijozlar fikri')}</h2>
+${stars}
+${most || ''}
+${list.length ? `<ul class="reviews">${list.join('')}</ul>
+<a class="more" href="${safe(GOOGLE_PAGE)}" target="_blank" rel="noopener">${say("Google'dagi 5 yulduzli otzivlardan. Hammasini o'qish")}</a>` : ''}
+</section>`;
+}
+
 function aboutUs(settings, language, photo) {
   const { halal, foundedYear, founder, servedCount, deliveredCount } = settings;
   const say = (text, values) => safe(t(language, text, values));
@@ -61,16 +82,14 @@ function aboutUs(settings, language, photo) {
     halal && say('Mahsulotlarimiz halol.'),
   ].filter(Boolean);
   const numbers = [[servedCount, 'kishiga xizmat qildik'], [deliveredCount, 'kishiga yetkazib berdik']].filter(([n]) => n);
-  const stars = googleStars(settings, say);
   const person = founder && `<div class="founder">${photo ? `<img src="${safe(photo)}" alt="" width="88" height="88">` : ''}
 <div><b>${safe(founder)}</b><small>${say('Asoschimiz')}</small></div></div>`;
-  if (!facts.length && !numbers.length && !stars && !person) return '';
+  if (!facts.length && !numbers.length && !person) return '';
   return `<section>
 <h2>${say('Biz haqimizda')}</h2>
 ${facts.length ? `<p>${facts.join(' ')}</p>` : ''}
 ${numbers.length ? `<dl>${numbers.map(([n, text]) => `<div><dt>${say(text)}</dt><dd>${count.format(n)}</dd></div>`).join('')}</dl>` : ''}
 ${person}
-${stars}
 </section>`;
 }
 
@@ -132,6 +151,12 @@ dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: 
 .founder img { border-radius: 50%; object-fit: cover; }
 .founder b { display: block; font-size: 18px; font-weight: 600; }
 .founder small { font-size: 15px; color: #b5b4b0; }
+.reviews { list-style: none; margin: 20px 0 0; padding: 0; }
+.reviews li { padding: 16px 0; border-top: 1px solid #2c2e33; }
+.reviews b { font-weight: 600; margin-right: 8px; }
+.reviews p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.five { color: #e8bd62; letter-spacing: 1px; white-space: nowrap; }
+.more { display: block; padding: 12px 0; font-size: 15px; color: #b5b4b0; }
 .rating { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-height: 44px; margin-top: 16px; }
 .rating small { font-size: 15px; color: #b5b4b0; text-decoration: underline; text-underline-offset: 3px; }
 .stars { position: relative; font-size: 22px; line-height: 1; white-space: nowrap; color: #4b4c52; }
@@ -155,6 +180,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 ${rows(settings, say).map(row).join('\n')}
 </ul>
 ${aboutUs(settings, language, photo)}
+${customerReviews(settings, language)}
 <nav aria-label="${safe(say('Til'))}">${languages}</nav>
 </main>
 <script>

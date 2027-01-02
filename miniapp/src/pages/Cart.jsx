@@ -135,6 +135,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
           value={phone} onChange={(e) => setPhone(e.target.value)}
         />
       </label>
+      <p className="hint">{t("Kuryer shu raqamga qo'ng'iroq qiladi. Uyingizga buyurtma bersangiz, uydagilarning raqamini yozing.")}</p>
       {canAskPhone && (
         <button type="button" className="link" onClick={fillPhone}>📱 {t('Raqamni Telegramdan olish')}</button>
       )}
@@ -174,7 +175,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       <label className="field">
         {t('Kassirga izoh (ixtiyoriy)')}
         <textarea
-          rows={3} maxLength={300} placeholder={t('Masalan: eshik kodi 25 yoki oluvchining telefoni')}
+          rows={3} maxLength={300} placeholder={t("Masalan: achchiq bo'lmasin, eshik kodi 25")}
           value={comment} onChange={(e) => setComment(e.target.value)}
         />
       </label>

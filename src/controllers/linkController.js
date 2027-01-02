@@ -109,6 +109,7 @@ ${person}
 export function linkPage({ settings, language, username, photo = '', site = '' }) {
   const say = (text) => t(language, text);
   const about = say('Sushi va wok yetkazib berish, Andijon');
+  const week = weekHours(settings.hours, language);
   const languages = LANGUAGES.map((id) =>
     `<a href="?til=${id}" lang="${id}"${id === language ? ' aria-current="true"' : ''}>${NAMES[id]}</a>`).join('');
   return `<!doctype html>
@@ -128,7 +129,7 @@ export function linkPage({ settings, language, username, photo = '', site = '' }
 @font-face { font-family: Onest; src: url(/fonts/onest-cyrillic.woff2) format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: #111214; color: #f7f5f0; font: 16px/1.4 Onest, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-main { max-width: 440px; margin: 0 auto; padding: 0 20px 32px; }
+main { position: relative; max-width: 440px; margin: 0 auto; padding: 0 20px 32px; }
 .film { position: relative; height: min(125vw, 550px, 54vh); margin: 0 -20px; background: url(/video/sushi.jpg) center / cover; }
 .film video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .film::after { content: ''; position: absolute; inset: 55% 0 -1px; background: linear-gradient(#11121400, #111214); pointer-events: none; }
@@ -136,6 +137,9 @@ main { max-width: 440px; margin: 0 auto; padding: 0 20px 32px; }
 .film svg { display: block; width: 24px; height: 24px; stroke: #f7f5f0; stroke-width: 2; }
 .film .play, .film.paused .pause { display: none; }
 .film.paused .play { display: block; }
+.film + .neon { position: absolute; z-index: 1; top: 14px; left: 50%; transform: translateX(-50%); }
+/* Today's hours as a neon sign: two glass tubes, a cyan frame and pink figures. */
+.neon { margin: 0; padding: 7px 14px 8px; border: 2px solid #7df1ff; border-radius: 12px; background: #0a0c24b3; box-shadow: 0 0 10px #19c8ff, 0 0 26px #19c8ff80, inset 0 0 10px #19c8ff99; color: #ffd9ea; font-size: 23px; font-weight: 500; line-height: 1.2; letter-spacing: 1px; white-space: nowrap; text-shadow: 0 0 3px #ff2f8e, 0 0 8px #ff2f8e, 0 0 18px #ff2f8e; }
 .logo { position: relative; width: 116px; height: 113px; margin: -72px auto 0; }
 .logo img { position: relative; display: block; width: 100%; height: 100%; }
 /* A blurred colour wheel turns behind the logo, as in the app, so its edge keeps changing colour. */
@@ -191,6 +195,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <video src="/video/sushi.mp4" poster="/video/sushi.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
 <button type="button" aria-label="${safe(say("Videoni to'xtatish yoki davom ettirish"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12M15 6v12"/><path class="play" d="M8 5.5v13l11-6.5z"/></svg></button>
 </div>
+${week ? `<p class="neon" role="img" data-week="${safe(JSON.stringify(week.map((day) => day.time)))}" aria-label="${safe(say('Ish vaqti'))}: ${safe(week[0].time)}">${safe(week[0].time)}</p>` : ''}
 <div class="logo"><img src="/images/logo.svg" alt="Sushi Wok" width="116" height="113"></div>
 <h1>${safe(about)}</h1>
 <a class="order" href="https://t.me/${safe(username)}?startapp">${safe(say('Buyurtma berish'))}</a>
@@ -205,6 +210,14 @@ ${customerReviews(settings, language)}
 const film = document.querySelector('.film'), video = film.querySelector('video');
 const show = () => film.classList.toggle('paused', video.paused);
 video.onplay = video.onpause = show;
+const sign = document.querySelector('.neon');
+if (sign) {
+  // The day it is in Andijan, wherever the customer is.
+  const day = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tashkent' })).getDay();
+  const time = JSON.parse(sign.dataset.week)[(day + 6) % 7];
+  sign.ariaLabel = sign.ariaLabel.replace(sign.textContent, time);
+  sign.textContent = time;
+}
 film.querySelector('button').onclick = () => (video.paused ? video.play() : video.pause());
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.autoplay = false; video.pause(); }
 show();

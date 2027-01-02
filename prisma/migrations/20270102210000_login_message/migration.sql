@@ -1,0 +1,1 @@
+ALTER TABLE "BotLogin" ADD COLUMN "messageId" INTEGER;

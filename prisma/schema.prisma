@@ -126,4 +126,6 @@ model BotLogin {
   askedAt    DateTime?
   tries      Int       @default(0)
   triedAt    DateTime?
+  /// The last password message. Telegram may deliver it again after the sign-in is over.
+  messageId  Int?
 }

@@ -22,7 +22,9 @@ const cancelButton = (language) => new InlineKeyboard().text(t(language, 'Bekor 
  */
 export async function loginFromBot(ctx) {
   const id = BigInt(ctx.from.id);
-  const { text } = ctx.msg;
+  const { text, message_id: messageId } = ctx.msg;
+  // Telegram repeats a message when an answer was slow. By then a password would look like a question.
+  if (await BotLogin.isHandled(id, messageId)) return true;
   const role = roleIn(text);
   if (role) {
     const language = await languageOf(ctx);
@@ -39,7 +41,7 @@ export async function loginFromBot(ctx) {
 
   const isDeleted = await ctx.deleteMessage().then(() => true, () => false);
   const note = isDeleted ? '' : "\n\n❗️ Parol yozilgan xabarni o'zingiz o'chiring.";
-  if (!await BotLogin.takeTry(id)) {
+  if (!await BotLogin.takeTry(id, messageId)) {
     const language = await languageOf(ctx);
     await ctx.reply(t(language, "Juda ko'p urinish bo'ldi. 15 daqiqadan keyin qayta yozing."), { reply_markup: cancelButton(language) });
     return true;

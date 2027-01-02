@@ -98,7 +98,8 @@ export async function connectStaff(ctx, id, cashier, note = '') {
     await tell(settings.adminChatId, `👤 Kassir ${name} botga ulandi.`);
   }
   // Orders from before would otherwise be seen only in the panel.
-  for (const order of orders) await sendOrder(ctx.chat.id, order, order.user, settings);
+  const sent = await Promise.allSettled(orders.map((order) => sendOrder(ctx.chat.id, order, order.user, settings)));
+  for (const { reason } of sent) if (reason) console.error('Kutayotgan zakaz yuborilmadi:', reason.message);
 }
 
 /** Resolves to false if nobody got orders in this chat. */

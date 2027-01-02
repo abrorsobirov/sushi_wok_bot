@@ -30,6 +30,7 @@ export function telegramAuth(req, res, next) {
   req.telegramUser = {
     id: user.id,
     name: [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Mijoz',
+    username: user.username,
   };
   next();
 }

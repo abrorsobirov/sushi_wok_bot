@@ -1,3 +1,4 @@
+import config from '../config/default.js';
 import { prisma } from '../database/connection.js';
 
 export const Order = {
@@ -18,10 +19,10 @@ export const Order = {
     });
     return count === 1;
   },
-  /** The cashier saw (or didn't see) the card transfer arrive. Resolves to false if nothing changed. */
+  /** Staff saw (or didn't see) the money arrive. What Telegram took itself has a paymentId and stays paid. Resolves to false if nothing changed. */
   setTransferred: async (id, paid) => {
     const { count } = await prisma.order.updateMany({
-      where: { id, payment: 'karta', paidAt: paid ? null : { not: null } },
+      where: { id, payment: { not: 'naqd' }, paymentId: null, paidAt: paid ? null : { not: null } },
       data: { paidAt: paid ? new Date() : null },
     });
     return count === 1;
@@ -29,7 +30,7 @@ export const Order = {
   setReceipt: (id, receiptId) => prisma.order.update({ where: { id }, data: { receiptId } }),
   latest: () =>
     prisma.order.findMany({
-      include: { user: { select: { name: true, phone: true } } },
+      include: { user: { select: { name: true, username: true, phone: true } } },
       orderBy: { id: 'desc' },
       take: 200,
     }),
@@ -38,8 +39,8 @@ export const Order = {
     prisma.order.findMany({
       where: {
         status: 'kutilmoqda', createdAt: { gt: new Date(Date.now() - 24 * 3600 * 1000) },
-        // Payme and Click orders count once they are paid.
-        OR: [{ payment: { in: ['naqd', 'karta'] } }, { paidAt: { not: null } }],
+        // Orders that are paid through Telegram count once they are paid.
+        OR: [{ payment: { notIn: Object.keys(config.paymentTokens) } }, { paidAt: { not: null } }],
       },
       include: { user: true },
       orderBy: { id: 'asc' },

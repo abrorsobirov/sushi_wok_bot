@@ -3,6 +3,7 @@ import { api, som, paymentName } from '../api.js';
 import { itemName, t } from '../i18n.js';
 import CardNumber from '../components/CardNumber.jsx';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
+import PaymentLink from '../components/PaymentLink.jsx';
 import Receipt from '../components/Receipt.jsx';
 import { Tracker } from '../components/Tracker.jsx';
 import { isActive, stageName } from '../orders.js';
@@ -47,6 +48,7 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
       {orders?.length === 0 && <p className="empty">{t("Hali buyurtma yo'q.")}</p>}
       {orders?.map((order) => {
         const unpaid = order.payment !== 'naqd' && !order.paidAt;
+        const online = data.payments.includes(order.payment);
         const available = order.items.filter((i) => onMenu.has(i.id));
         return (
           <article className="order" key={order.id}>
@@ -67,8 +69,11 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
             {unpaid && order.payment === 'karta' && data.card && (
               <CardNumber card={data.card} total={order.total} />
             )}
-            {unpaid && order.payment === 'karta' && <Receipt order={order} onSent={load} />}
-            {unpaid && order.payment !== 'karta' && canPayOnline && (
+            {unpaid && !order.receiptId && data.links[order.payment] && (
+              <PaymentLink name={order.payment} url={data.links[order.payment]} total={order.total} />
+            )}
+            {unpaid && !online && <Receipt order={order} onSent={load} />}
+            {unpaid && online && canPayOnline && (
               <button className="button wide" onClick={() => pay(order.id)}>
                 {t("{name} orqali to'lash", { name: paymentName(order.payment) })}
               </button>

@@ -9,6 +9,7 @@ const CONTACTS = [
   ['address', 'Manzil', "ko'cha, uy, mo'ljal"],
   ['phone', 'Telefon', '+998 90 123 45 67'],
 ];
+const LINKS = [['paymeLink', 'Payme', 'https://payme.uz/...'], ['clickLink', 'Click', 'https://my.click.uz/...']];
 const contactsOf = ({ hours, address, phone }) => ({ hours, address, phone });
 
 /** What only the admin may set: delivery price, card, the restaurant's place. */
@@ -16,6 +17,7 @@ export default function Settings({ onPlaced }) {
   const [settings, setSettings] = useState(null);
   const [delivery, setDelivery] = useState({ perKm: '', maxKm: '' });
   const [card, setCard] = useState({ cardNumber: '', cardHolder: '' });
+  const [links, setLinks] = useState({ paymeLink: '', clickLink: '' });
   const [contacts, setContacts] = useState(null);
   const [place, setPlace] = useState('');
   const [editing, setEditing] = useState(false);
@@ -25,6 +27,7 @@ export default function Settings({ onPlaced }) {
     setSettings(saved);
     setDelivery({ perKm: saved.deliveryPerKm, maxKm: saved.deliveryMaxKm });
     setCard({ cardNumber: groups(saved.cardNumber), cardHolder: saved.cardHolder });
+    setLinks({ paymeLink: saved.paymeLink, clickLink: saved.clickLink });
     setContacts(contactsOf(saved));
     setError('');
   };
@@ -62,6 +65,7 @@ export default function Settings({ onPlaced }) {
   const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon } = settings;
   const cardChanged =
     digits(card.cardNumber) !== settings.cardNumber || card.cardHolder !== settings.cardHolder;
+  const linksChanged = LINKS.some(([key]) => links[key].trim() !== settings[key]);
   const contactsChanged = CONTACTS.some(([key]) => contacts[key].trim() !== settings[key]);
   const typed = { deliveryPerKm: Number(delivery.perKm), deliveryMaxKm: Number(delivery.maxKm) };
 
@@ -117,6 +121,25 @@ export default function Settings({ onPlaced }) {
           value={card.cardHolder} onChange={(e) => setCard({ ...card, cardHolder: e.target.value })}
         />
         {cardChanged && <button>Kartani saqlash</button>}
+      </form>
+      <form
+        className="contacts links"
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(links);
+        }}
+      >
+        <p>Payme va Click to'lov havolasi. Qo'yilsa, savatchada tugmasi chiqadi. Pul tushganini chek bo'yicha o'zingiz tekshirasiz.</p>
+        {LINKS.map(([key, name, example]) => (
+          <label key={key}>
+            {name}: <b>{settings[key] ? "mijozga ko'rinadi" : "yo'q"}</b>
+            <input
+              type="url" placeholder={example} autoComplete="off" maxLength={500}
+              value={links[key]} onChange={(e) => setLinks({ ...links, [key]: e.target.value })}
+            />
+          </label>
+        ))}
+        {linksChanged && <button>Havolani saqlash</button>}
       </form>
       <form
         className="contacts"

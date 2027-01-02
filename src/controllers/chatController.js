@@ -1,10 +1,13 @@
 import { InlineKeyboard } from 'grammy';
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
+import { BadRequest, parseId } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
+import { accountOf, nameLink } from '../utils/customer.js';
 import { t } from '../utils/i18n.js';
+import { paymentLinks } from '../utils/payments.js';
 import { topicOf } from '../utils/questions.js';
 import { stageName, timeText, TIMES } from './deliveryController.js';
 import { isStaff, staffChats } from './staffController.js';
@@ -59,7 +62,7 @@ export function readyAnswer(topic, { settings, language, orders = [], now = Date
     case 'payment': {
       const ways = [
         say('naqd'), settings.cardNumber && say("kartaga o'tkazma"),
-        ...Object.keys(config.paymentTokens).map((name) => PAYMENT_NAMES[name]),
+        ...Object.keys({ ...config.paymentTokens, ...paymentLinks(settings) }).map((name) => PAYMENT_NAMES[name]),
       ].filter(Boolean);
       return ways.length > 1
         ? say("💳 To'lov turlari: {ways}. Zakaz berayotganda tanlaysiz.", { ways: ways.join(', ') })
@@ -95,18 +98,20 @@ function answerButtons(topic, settings, language) {
 async function askStaff(from, question) {
   const name = [from.first_name, from.last_name].filter(Boolean).join(' ');
   const [user, chats, [last]] = await Promise.all([
-    User.save(from.id, { name }), staffChats(), Order.ofUser(from.id),
+    User.save(from.id, { name, username: from.username }), staffChats(), Order.ofUser(from.id),
   ]);
   const text = [
     // The first line is how a reply finds its customer: see replyToCustomer.
     `💬 Savol №${user.id}`,
-    `${user.name}${user.phone ? `, ${user.phone}` : ''}`,
+    `Mijoz: ${[user.name, accountOf(user), user.phone].filter(Boolean).join(', ')}`,
     `Til: ${{ ru: 'ruscha', uz: "o'zbekcha", en: 'inglizcha' }[user.language]}`,
     last && `Oxirgi zakazi: №${last.id}, ${stageName(last.status).toLowerCase()}`,
     '', question.slice(0, 3000), '',
     '↩️ Javob berish uchun shu xabarga «Ответить» qilib yozing.',
   ].filter((line) => line !== undefined).join('\n');
-  const sent = await Promise.allSettled(chats.map((chat) => bot.api.sendMessage(Number(chat), text)));
+  const sent = await Promise.allSettled(chats.map((chat) => bot.api.sendMessage(Number(chat), text, {
+    entities: nameLink(text, user),
+  })));
   for (const { reason } of sent) if (reason) console.error('Savol xodimga yuborilmadi:', reason.message);
   return sent.some((s) => s.status === 'fulfilled');
 }
@@ -124,6 +129,25 @@ async function passToStaff(ctx, question) {
     : t(language, "Hozir kassirga yubora olmadim. Birozdan keyin qayta yozib ko'ring."));
 }
 
+const writeTo = (user, text) =>
+  bot.api.sendMessage(Number(user.telegramId), `${t(user.language, '👤 Kassir javobi:')}\n${text}`.slice(0, 4096));
+
+/** A message written to the customer in the Admin Panel. */
+export async function messageFromPanel(req, res) {
+  const id = parseId(req.params.id);
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 1000) : '';
+  if (!text) throw new BadRequest('Xabarni yozing.');
+  const order = await Order.byId(id);
+  if (!order) return res.status(404).json({ error: 'Topilmadi.' });
+  try {
+    await writeTo(order.user, text);
+  } catch (error) {
+    console.error('Xabar mijozga yuborilmadi:', error.message);
+    throw new BadRequest("Yuborilmadi: mijoz botni to'xtatgan bo'lishi mumkin. Qo'ng'iroq qiling.");
+  }
+  res.status(204).end();
+}
+
 /** A staff member's reply to a question or to a new order goes to that customer. Resolves to false if it isn't one. */
 async function replyToCustomer(ctx) {
   const original = ctx.msg.reply_to_message;
@@ -136,7 +160,7 @@ async function replyToCustomer(ctx) {
     return true;
   }
   try {
-    await bot.api.sendMessage(Number(user.telegramId), `${t(user.language, '👤 Kassir javobi:')}\n${ctx.msg.text}`.slice(0, 4096));
+    await writeTo(user, ctx.msg.text);
     await ctx.reply(`✅ Yuborildi: ${user.name}`);
   } catch (error) {
     console.error('Javob mijozga yuborilmadi:', error.message);

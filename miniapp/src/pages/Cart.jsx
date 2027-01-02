@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, currentCurrency, money, paymentName, som } from '../api.js';
 import {
-  askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
+  askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, openPage, telegram,
 } from '../telegram.js';
 import { t } from '../i18n.js';
 import { small } from '../pictures.js';
 import CurrencySwitch from '../components/CurrencySwitch.jsx';
+import CardNumber from '../components/CardNumber.jsx';
 import Picker from '../components/Picker.jsx';
 
 const TYPING_MS = 400;
@@ -27,8 +28,11 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
   const upsell = data.products.find((p) => p.id === data.upsellId);
   const byDistance = data.delivery.type === 'km';
   const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, place?.fee ?? 0);
-  const methods = ['naqd', ...(data.card ? ['karta'] : []), ...(canPayOnline ? data.payments : [])];
-  const online = data.payments.includes(payment);
+  const byCard = [
+    ...(data.card ? ['karta'] : []),
+    ...['payme', 'click'].filter((id) => data.links[id] || (canPayOnline && data.payments.includes(id))),
+  ];
+  const online = payment !== 'naqd' && payment !== 'karta';
 
   const locate = async (where) => {
     const mine = ++lookup.current;
@@ -97,8 +101,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
       const order = await api('/orders', { items, phone, address, comment, payment, total, ...(isMine && { lat: place.lat, lon: place.lon }) });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
+      if (order.payUrl) openPage(order.payUrl);
       onDone(phone);
-      // A transfer needs the card number, which the next page shows.
+      // The next page shows where to pay and takes the receipt.
       if (payment === 'naqd') telegram?.close();
     } catch (e) {
       setError(e.message);
@@ -204,18 +209,32 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
 
       <fieldset className="pay">
         <legend>{t("To'lov turi")}</legend>
-        {methods.map((id) => (
-          <label key={id}>
-            <input
-              type="radio" name="payment" value={id}
-              checked={payment === id} onChange={() => setPayment(id)}
-            />
-            {paymentName(id)}
+        <label>
+          <input type="radio" name="payment" checked={payment === 'naqd'} onChange={() => setPayment('naqd')} />
+          {t('Naqd')}
+        </label>
+        {byCard.length > 0 && (
+          <label>
+            <input type="radio" name="payment" checked={payment !== 'naqd'} onChange={() => setPayment(byCard[0])} />
+            {t('Karta orqali')}
           </label>
-        ))}
+        )}
       </fieldset>
-      {payment === 'karta' && (
-        <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
+      {payment !== 'naqd' && (
+        <fieldset className="pay">
+          <legend>{t("Qanday to'laysiz?")}</legend>
+          {byCard.map((id) => (
+            <label key={id}>
+              <input type="radio" name="card-payment" checked={payment === id} onChange={() => setPayment(id)} />
+              {id === 'karta' ? t('Karta raqami') : paymentName(id)}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {payment === 'karta' && <CardNumber card={data.card} total={total} />}
+      {payment === 'karta' && <p className="hint">{t("Buyurtmani tasdiqlang, keyin o'tkazma chekini yuboring.")}</p>}
+      {data.links[payment] && (
+        <p className="hint">{t("Buyurtmani tasdiqlasangiz, {name} ochiladi. To'lagach, chekini yuboring.", { name: paymentName(payment) })}</p>
       )}
 
       <p className="total delivery">

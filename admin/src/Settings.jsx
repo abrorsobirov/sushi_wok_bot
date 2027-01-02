@@ -18,6 +18,8 @@ const NUMBERS = [
   ['foundedYear', 'Nechanchi yilda ochilgan', 2019],
   ['servedCount', 'Nechta kishiga xizmat qilingan', 1000],
   ['deliveredCount', 'Nechta kishiga yetkazilgan', 500],
+  ['googleRating', 'Google xaritadagi baho', 4.2],
+  ['googleCount', 'Google baholari soni', 15],
 ];
 const aboutOf = ({ halal, founder, ...settings }) => ({
   halal, founder, ...Object.fromEntries(NUMBERS.map(([key]) => [key, settings[key] || ''])),
@@ -200,7 +202,7 @@ export default function Settings({ onPlaced }) {
           <label key={key}>
             {label}
             <input
-              type="number" min="0" step="1" placeholder={`Masalan: ${example}`}
+              type="number" min="0" step={key === 'googleRating' ? 0.1 : 1} placeholder={`Masalan: ${example}`}
               value={about[key]} onChange={(e) => setAbout({ ...about, [key]: e.target.value })}
             />
           </label>

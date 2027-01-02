@@ -82,6 +82,7 @@ const TEXTS = {
   'Biz haqimizda': ['О нас', 'About us'],
   '{year}-yildan beri Andijonda ishlaymiz.': ['Работаем в Андижане с {year} года.', 'Serving Andijan since {year}.'],
   'Asoschimiz: {name}.': ['Основатель: {name}.', 'Founder: {name}.'],
+  'Google xaritasida {n} ta baho': ['Оценок на Google Картах: {n}', 'Ratings on Google Maps: {n}'],
   'Mahsulotlarimiz halol.': ['Наши продукты халяль.', 'Our products are halal.'],
   'kishiga xizmat qildik': ['гостей обслужили', 'guests served'],
   'kishiga yetkazib berdik': ['доставок сделали', 'deliveries made'],

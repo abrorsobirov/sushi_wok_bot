@@ -112,6 +112,9 @@ model Settings {
   founder      String  @default("")
   servedCount  Int     @default(0)
   deliveredCount Int   @default(0)
+  /// The restaurant's rating on Google Maps, copied by the admin.
+  googleRating Float   @default(0)
+  googleCount  Int     @default(0)
   /// The admin's own Telegram chat, where new orders are sent.
   adminChatId  BigInt?
   /// Unused since cashiers have their own table.

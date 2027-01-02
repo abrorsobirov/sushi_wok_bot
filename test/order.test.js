@@ -253,6 +253,9 @@ test('the link page shows what the admin filled in, safely', async () => {
   assert.doesNotMatch(about, /halol|yetkazib berdik/);
   assert.throws(() => parseSettings({ foundedYear: 20190 }));
   assert.throws(() => parseSettings({ servedCount: -1 }));
+  assert.throws(() => parseSettings({ googleRating: 6 }));
+  assert.doesNotMatch(page({ googleRating: 4.2, googleCount: 0 }), /class="rating"/);
+  assert.match(page({ googleRating: 4.2, googleCount: 15 }), /width:84%.*[\s\S]*4,2.*15 ta baho/);
 });
 
 test('social accounts are saved as links to their own site', () => {

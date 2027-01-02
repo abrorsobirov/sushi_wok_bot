@@ -163,8 +163,15 @@ export function parseSettings(body) {
     }
     settings.foundedYear = year;
   }
-  for (const key of ['servedCount', 'deliveredCount']) {
-    if (body?.[key] !== undefined) settings[key] = parsePrice(body[key], 'Mijozlar soni');
+  if (body?.googleRating !== undefined) {
+    const { googleRating: rating } = body;
+    if (rating !== 0 && !(rating >= 1 && rating <= 5)) throw new BadRequest("Google bahosi 1 dan 5 gacha bo'lsin. Masalan: 4.2");
+    settings.googleRating = rating;
+  }
+  for (const [key, label] of [
+    ['servedCount', 'Mijozlar soni'], ['deliveredCount', 'Mijozlar soni'], ['googleCount', 'Baholar soni'],
+  ]) {
+    if (body?.[key] !== undefined) settings[key] = parsePrice(body[key], label);
   }
   return settings;
 }

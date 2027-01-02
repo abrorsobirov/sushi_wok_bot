@@ -4,7 +4,7 @@ const DEFAULTS = {
   deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: null, lon: null, cardNumber: '', cardHolder: '',
   paymeLink: '', clickLink: '',
   hours: '', address: '', phone: '', instagram: '', telegram: '',
-  halal: false, foundedYear: 0, founder: '', servedCount: 0, deliveredCount: 0, adminChatId: null,
+  halal: false, foundedYear: 0, founder: '', servedCount: 0, deliveredCount: 0, googleRating: 0, googleCount: 0, adminChatId: null,
 };
 
 export const Settings = {

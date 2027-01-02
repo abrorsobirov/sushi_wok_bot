@@ -78,6 +78,9 @@ export async function joinBot(ctx) {
   }
   await saveChat(id, BigInt(ctx.chat.id));
   await ctx.reply(`✅ ${cashier?.name ?? 'Admin'}, ulandingiz. Yangi zakazlar shu yerga keladi.`);
+  // Orders from before would otherwise be seen only in the panel.
+  const [settings, orders] = await Promise.all([Settings.get(), Order.waiting()]);
+  for (const order of orders) await sendOrder(ctx.chat.id, order, order.user, settings);
 }
 
 export function orderText(order, user, settings) {
@@ -101,6 +104,11 @@ export function orderText(order, user, settings) {
     km && isRoughPlace(order.location) && "❗️ Bu uy xaritada yo'q: masofa va yetkazish narxi ko'chasi bo'yicha, taxminiy.",
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
+
+const sendOrder = (chat, order, user, settings) =>
+  bot.api.sendMessage(Number(chat), orderText(order, user, settings), {
+    reply_markup: orderButtons(order), link_preview_options: { is_disabled: true },
+  });
 
 /** Everyone who gets new orders: the admin and the cashiers, each in their own chat. */
 export async function staffChats() {
@@ -137,10 +145,7 @@ export async function orderFromBot(ctx) {
 export async function notifyStaff(order, user) {
   try {
     const [settings, chats] = await Promise.all([Settings.get(), staffChats()]);
-    const text = orderText(order, user, settings);
-    const reply_markup = orderButtons(order);
-    const sent = await Promise.allSettled(chats.map((chat) =>
-      bot.api.sendMessage(Number(chat), text, { reply_markup, link_preview_options: { is_disabled: true } })));
+    const sent = await Promise.allSettled(chats.map((chat) => sendOrder(chat, order, user, settings)));
     for (const { reason } of sent) if (reason) console.error('Xodimga xabar yuborilmadi:', reason.message);
   } catch (error) {
     console.error('Xodimlarga xabar yuborilmadi:', error.message);

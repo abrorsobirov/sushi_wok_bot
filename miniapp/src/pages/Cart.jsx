@@ -4,6 +4,7 @@ import {
   askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
 } from '../telegram.js';
 import { t } from '../i18n.js';
+import { small } from '../pictures.js';
 import Picker from '../components/Picker.jsx';
 
 const TYPING_MS = 400;
@@ -109,7 +110,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       <h1>{t('Savatcha')}</h1>
       {lines.map((p) => (
         <div className="line" key={p.id}>
-          <img src={p.imageUrl} alt="" />
+          <img src={small(p.imageUrl)} alt="" />
           <div>
             <h3>{p.name}</h3>
             <p>{p.size && `${p.size}, `}{money(p.newPrice * p.qty)}</p>
@@ -197,20 +198,18 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
         />
       </label>
 
-      {methods.length > 1 && (
-        <fieldset className="pay">
-          <legend>{t("To'lov turi")}</legend>
-          {methods.map((id) => (
-            <label key={id}>
-              <input
-                type="radio" name="payment" value={id}
-                checked={payment === id} onChange={() => setPayment(id)}
-              />
-              {paymentName(id)}
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <fieldset className="pay">
+        <legend>{t("To'lov turi")}</legend>
+        {methods.map((id) => (
+          <label key={id}>
+            <input
+              type="radio" name="payment" value={id}
+              checked={payment === id} onChange={() => setPayment(id)}
+            />
+            {paymentName(id)}
+          </label>
+        ))}
+      </fieldset>
       {payment === 'karta' && (
         <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
       )}

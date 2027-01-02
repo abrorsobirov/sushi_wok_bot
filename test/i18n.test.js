@@ -43,3 +43,7 @@ test('everything the server tells a customer is translated', async () => {
   assert.equal(sizeIn('ru', '38 sm'), '38 см');
   assert.equal(sizeIn('en', '8 dona'), '8 pcs');
 });
+
+test('every menu picture has a small copy', () => {
+  assert.deepEqual(readdirSync('public/images/small').sort(), readdirSync('public/images/menu').sort());
+});

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { t } from '../i18n.js';
 import { price } from '../api.js';
+import { small } from '../pictures.js';
 import Options from './Options.jsx';
 import Picker from './Picker.jsx';
 
@@ -13,14 +14,15 @@ function nudge(element) {
   );
 }
 
-export function Dish({ dish, cart, onOpen, onAdd }) {
+/** Redrawn only when its own dish or quantity changes: the menu has more than a hundred. */
+export const Dish = memo(function Dish({ dish, cart, onOpen, onAdd }) {
   const [chosen, setChosen] = useState(dish.options[0]);
   const photo = useRef(null);
   return (
     <article className="dish">
       <div className="photo">
         <button type="button" aria-label={t('{name}: batafsil', { name: dish.name })} onClick={() => onOpen(dish)}>
-          <img ref={photo} src={dish.imageUrl} alt="" width="640" height="480" loading="lazy" />
+          <img ref={photo} src={small(dish.imageUrl)} alt="" width="640" height="480" loading="lazy" />
         </button>
         <Picker
           product={chosen} qty={cart[chosen.id]}
@@ -35,7 +37,8 @@ export function Dish({ dish, cart, onOpen, onAdd }) {
       <Options dish={dish} chosen={chosen} cart={cart} onChoose={setChosen} />
     </article>
   );
-}
+}, (a, b) => a.dish === b.dish && a.onOpen === b.onOpen && a.onAdd === b.onAdd
+  && a.dish.options.every(({ id }) => a.cart[id] === b.cart[id]));
 
 /** Drinks are compact rows: a small photo level with the name and price. */
 export function DishList({ dishes, cart, onAdd }) {
@@ -43,7 +46,7 @@ export function DishList({ dishes, cart, onAdd }) {
     <ul className="list">
       {dishes.flatMap((d) => d.options).map((p) => (
         <li key={p.id}>
-          <img src={p.imageUrl} alt="" width="640" height="480" loading="lazy" />
+          <img src={small(p.imageUrl)} alt="" width="640" height="480" loading="lazy" />
           <div>
             <p>{p.name}{p.size && <span>, {p.size}</span>}</p>
             <b className="pill">{price(p.newPrice)}</b>

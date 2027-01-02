@@ -1,6 +1,7 @@
 import { TrackerBar } from '../components/Tracker.jsx';
 import { t } from '../i18n.js';
 import { toSections } from '../api.js';
+import { small } from '../pictures.js';
 import Brand from '../components/Brand.jsx';
 import { Dish } from '../components/Dish.jsx';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
@@ -41,7 +42,7 @@ export default function Home({ me, order, dishes, cart, onOpen, onAdd, onTab, on
         <div className="tiles">
           {sections.map(([name, [dish]]) => (
             <button key={name} onClick={() => onTab('catalog', name)}>
-              <img src={dish.imageUrl} alt="" width="640" height="480" loading="lazy" />
+              <img src={small(dish.imageUrl)} alt="" width="640" height="480" loading="lazy" />
               {t(name)}
             </button>
           ))}

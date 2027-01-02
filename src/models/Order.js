@@ -33,6 +33,18 @@ export const Order = {
       orderBy: { id: 'desc' },
       take: 200,
     }),
+  /** Orders of the last day that nobody has accepted, oldest first. */
+  waiting: () =>
+    prisma.order.findMany({
+      where: {
+        status: 'kutilmoqda', createdAt: { gt: new Date(Date.now() - 24 * 3600 * 1000) },
+        // Payme and Click orders count once they are paid.
+        OR: [{ payment: { in: ['naqd', 'karta'] } }, { paidAt: { not: null } }],
+      },
+      include: { user: true },
+      orderBy: { id: 'asc' },
+      take: 20,
+    }),
   /** From waiting to accepted. Resolves to false if it was in another state. */
   accept: async (id, minutes) => {
     const { count } = await prisma.order.updateMany({

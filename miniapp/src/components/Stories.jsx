@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { money } from '../api.js';
 import { t } from '../i18n.js';
+import { small } from '../pictures.js';
 import Icon from './Icon.jsx';
 
 const STORY_MS = 5000;
@@ -23,7 +24,7 @@ export default function Stories({ dishes, onOpen }) {
       <div className="stories">
         {dishes.map((p, i) => (
           <button key={p.key} onClick={() => setIndex(i)}>
-            <span className="ring"><img src={p.imageUrl} alt="" /></span>
+            <span className="ring"><img src={small(p.imageUrl)} alt="" /></span>
             {p.name}
           </button>
         ))}

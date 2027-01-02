@@ -10,6 +10,7 @@ import ProductSheet from './components/ProductSheet.jsx';
 import { isFresh, useOrders } from './orders.js';
 import { currentLanguage, localize, setLanguage, t } from './i18n.js';
 import { useStored } from './storage.js';
+import { fetchPictures } from './pictures.js';
 import { tapFeedback } from './telegram.js';
 
 const tabs = () => [
@@ -79,7 +80,14 @@ export default function App() {
     load();
   }, [load]);
 
-  const addToCart = (id, delta = 1) => {
+  useEffect(() => {
+    if (!loaded) return undefined;
+    // What is on the screen comes first.
+    const timer = setTimeout(() => fetchPictures(loaded.products.map((p) => p.imageUrl)), 1500);
+    return () => clearTimeout(timer);
+  }, [loaded === null]);
+
+  const addToCart = useCallback((id, delta = 1) => {
     tapFeedback();
     setCart((old) => {
       const qty = Math.min(MAX_QTY, (old[id] ?? 0) + delta);
@@ -87,7 +95,7 @@ export default function App() {
       if (qty <= 0) delete next[id];
       return next;
     });
-  };
+  }, [setCart]);
 
   if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} onLanguage={changeLanguage} />;
   if (error) {

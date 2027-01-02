@@ -3,6 +3,7 @@ import {
   createProduct, deleteProduct, getSettings, listOrders, listProducts, login, logout, updateOrder,
   updateProduct, updateSettings,
 } from '../controllers/adminController.js';
+import { messageFromPanel } from '../controllers/chatController.js';
 import { showReceipt } from '../controllers/receiptController.js';
 import {
   botLink, createCashier, deleteCashier, leaveBot, listCashiers, updateCashier, whoAmI,
@@ -19,6 +20,7 @@ export const adminRoutes = Router()
   .get('/orders', listOrders)
   .patch('/orders/:id', updateOrder)
   .get('/orders/:id/receipt', showReceipt)
+  .post('/orders/:id/message', messageFromPanel)
   // The cashier works with orders only.
   .use(adminOnly)
   .get('/settings', getSettings)

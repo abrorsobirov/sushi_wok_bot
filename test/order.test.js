@@ -12,6 +12,7 @@ const { acceptOrder, moveOrder, orderButtons, TIMES, timeText } = await import('
 const { readyAnswer } = await import('../src/controllers/chatController.js');
 const { topicOf } = await import('../src/utils/questions.js');
 const { orderText } = await import('../src/controllers/staffController.js');
+const { nameLink } = await import('../src/utils/customer.js');
 const { distanceKm, pointOf } = await import('../src/utils/distance.js');
 
 test('distance is measured from the point in the order', () => {
@@ -195,4 +196,15 @@ test("the dollar rate is read from the Central Bank's answer", async () => {
   for (const bad of [null, {}, [], [{ Ccy: 'EUR', Nominal: '1', Rate: '13000' }], [{ Ccy: 'USD', Rate: 'x' }]]) {
     assert.equal(readRate(bad), null);
   }
+});
+
+test("the customer's name in an order opens their Telegram", () => {
+  const order = { id: 7, total: 1, deliveryFee: 0, payment: 'naqd', items: [{ name: 'Fri', qty: 1 }], location: 'Navoiy 5' };
+  const user = { name: 'Ali 🍣', username: 'ali_uz', phone: '+998901234567', telegramId: 42n };
+  const text = orderText(order, user, { lat: null });
+  assert.ok(text.includes('Ali 🍣, @ali_uz, +998901234567'));
+  const [link] = nameLink(text, user);
+  assert.equal(text.slice(link.offset, link.offset + link.length), 'Ali 🍣');
+  assert.equal(link.user.id, 42);
+  assert.ok(!orderText(order, { ...user, username: null }, { lat: null }).includes('@'));
 });

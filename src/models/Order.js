@@ -29,7 +29,7 @@ export const Order = {
   setReceipt: (id, receiptId) => prisma.order.update({ where: { id }, data: { receiptId } }),
   latest: () =>
     prisma.order.findMany({
-      include: { user: { select: { name: true, phone: true } } },
+      include: { user: { select: { name: true, username: true, phone: true } } },
       orderBy: { id: 'desc' },
       take: 200,
     }),

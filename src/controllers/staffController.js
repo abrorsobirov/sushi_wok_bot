@@ -5,6 +5,7 @@ import {
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { feeMissing, Settings } from '../models/Settings.js';
+import { accountOf, nameLink } from '../utils/customer.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isRoughPlace } from '../utils/places.js';
 import { acceptOrder, moveOrder, orderButtons, stageName, timeText } from './deliveryController.js';
@@ -98,17 +99,21 @@ export function orderText(order, user, settings) {
       ? "Admin Panel'da restoran joyi belgilanmagan" : "manzil topilmadi, mijozga o'zingiz ayting"}`,
     `To'lov: ${PAYMENTS[order.payment]}${order.payment === 'naqd' ? '' : order.paidAt ? ", to'langan" : order.receiptId ? ', chek keldi' : ", to'lanmagan"}`,
     '',
-    `Mijoz: ${user.name}, ${user.phone}`,
+    `Mijoz: ${[user.name, accountOf(user), user.phone].filter(Boolean).join(', ')}`,
     `Manzil: ${order.location}`,
     km && `Masofa: ≈ ${km} km`,
     km && isRoughPlace(order.location) && "❗️ Bu uy xaritada yo'q: masofa va yetkazish narxi ko'chasi bo'yicha, taxminiy.",
+    '',
+    '↩️ Mijozga yozish uchun shu xabarga «Ответить» qiling.',
   ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
 
-const sendOrder = (chat, order, user, settings) =>
-  bot.api.sendMessage(Number(chat), orderText(order, user, settings), {
-    reply_markup: orderButtons(order), link_preview_options: { is_disabled: true },
+function sendOrder(chat, order, user, settings) {
+  const text = orderText(order, user, settings);
+  return bot.api.sendMessage(Number(chat), text, {
+    entities: nameLink(text, user), reply_markup: orderButtons(order), link_preview_options: { is_disabled: true },
   });
+}
 
 /** Everyone who gets new orders: the admin and the cashiers, each in their own chat. */
 export async function staffChats() {
@@ -131,7 +136,9 @@ export async function orderFromBot(ctx) {
   const state = `▶️ ${stageName(order.status)}${order.minutes ? `, ${timeText(order.minutes)}` : ''}`;
   await ctx.answerCallbackQuery({ text: done ? state : `Oldin o'zgartirilgan. ${state}` });
   try {
-    await ctx.editMessageText(`${orderText(order, order.user, settings).slice(0, 4000)}\n\n${state}`, {
+    const text = `${orderText(order, order.user, settings).slice(0, 4000)}\n\n${state}`;
+    await ctx.editMessageText(text, {
+      entities: nameLink(text, order.user),
       reply_markup: orderButtons(order),
       link_preview_options: { is_disabled: true },
     });

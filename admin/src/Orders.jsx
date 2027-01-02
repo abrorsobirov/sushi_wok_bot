@@ -78,6 +78,41 @@ function Payment({ order, onTransferred }) {
   );
 }
 
+/** Who ordered, their Telegram, and a message that the bot passes on. */
+function Customer({ order }) {
+  const { name, username } = order.user;
+  const [text, setText] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const send = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      await api(`/orders/${order.id}/message`, 'POST', { text });
+      setText('');
+      setNote('✅ Yuborildi');
+    } catch (e) {
+      setNote(e.message);
+    }
+    setBusy(false);
+  };
+  return (
+    <>
+      {name}
+      {username && <div><a href={`https://t.me/${username}`} target="_blank" rel="noreferrer">@{username}</a></div>}
+      <details className="write">
+        <summary>Yozish</summary>
+        <form onSubmit={send}>
+          <textarea aria-label="Mijozga xabar" rows="3" maxLength="1000" required value={text}
+            onChange={(e) => { setText(e.target.value); setNote(''); }} />
+          <button className="small" disabled={busy}>Yuborish</button>
+          {note && <p role="status">{note}</p>}
+        </form>
+      </details>
+    </>
+  );
+}
+
 function Location({ value }) {
   const link = value.match(/https:\/\/maps\.google\.com\/\?q=[\d.,-]+$/)?.[0];
   if (!link) return value;
@@ -131,7 +166,7 @@ export default function Orders({ isAdmin }) {
                 <tr key={o.id}>
                   <td>{o.id}</td>
                   <td className="nowrap">{date.format(new Date(o.createdAt))}</td>
-                  <td>{o.user.name}</td>
+                  <td><Customer order={o} /></td>
                   <td className="nowrap"><a href={`tel:${o.user.phone}`}>{o.user.phone}</a></td>
                   <td>{o.items.map((i) => <div key={i.id}>{i.name} × {i.qty}</div>)}
                     {o.comment && <p className="comment">💬 {o.comment}</p>}

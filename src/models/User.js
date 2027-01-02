@@ -6,10 +6,10 @@ export const User = {
   setLanguage: (telegramId, language) =>
     prisma.user.update({ where: { telegramId: BigInt(telegramId) }, data: { language } }),
   // The phone is only written when given, so a later visit doesn't erase it.
-  save: (telegramId, { name, phone }) =>
+  save: (telegramId, { name, username = null, phone }) =>
     prisma.user.upsert({
       where: { telegramId: BigInt(telegramId) },
-      create: { telegramId: BigInt(telegramId), name, phone },
-      update: { name, phone },
+      create: { telegramId: BigInt(telegramId), name, username, phone },
+      update: { name, username, phone },
     }),
 };

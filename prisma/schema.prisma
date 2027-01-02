@@ -31,6 +31,8 @@ model User {
   id         Int      @id @default(autoincrement())
   telegramId BigInt   @unique
   name       String
+  /// Without the @. Empty for people who have none.
+  username   String?
   phone      String?
   /// What the app and the bot speak to this customer.
   language   Language @default(ru)

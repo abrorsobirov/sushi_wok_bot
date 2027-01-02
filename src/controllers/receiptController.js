@@ -4,6 +4,7 @@ import { bot } from '../core/bot.js';
 import { BadRequest, parseId } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
+import { accountOf } from '../utils/customer.js';
 import { t } from '../utils/i18n.js';
 import { textOnly } from './chatController.js';
 import { isStaff, staffChats } from './staffController.js';
@@ -29,7 +30,7 @@ function staffCaption(order, user) {
   return [
     `🧾 Chek: zakaz №${order.id}`,
     `Jami: ${spaced(order.total)} so'm`,
-    `Mijoz: ${user.name}, ${user.phone}`,
+    `Mijoz: ${[user.name, accountOf(user), user.phone].filter(Boolean).join(', ')}`,
     '',
     order.paidAt
       ? "✅ To'langan"

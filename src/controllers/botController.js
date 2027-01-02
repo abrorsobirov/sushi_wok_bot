@@ -9,7 +9,7 @@ const fullName = (from) => [from.first_name, from.last_name].filter(Boolean).joi
 
 export async function start(ctx) {
   if (ctx.match?.startsWith('staff-')) return joinBot(ctx);
-  const user = await User.save(ctx.from.id, { name: fullName(ctx.from) });
+  const user = await User.save(ctx.from.id, { name: fullName(ctx.from), username: ctx.from.username });
   if (!config.miniAppUrl) {
     return ctx.reply("Ilova manzili hali ulanmagan. .env faylidagi MINI_APP_URL ni to'ldiring.");
   }
@@ -42,7 +42,7 @@ export async function changeLanguage(telegramId, language) {
 /** A language button under the welcome message. */
 export async function languageFromBot(ctx) {
   const language = ctx.match[1];
-  await User.save(ctx.from.id, { name: fullName(ctx.from) });
+  await User.save(ctx.from.id, { name: fullName(ctx.from), username: ctx.from.username });
   await changeLanguage(ctx.from.id, language);
   await ctx.answerCallbackQuery();
   await ctx.editMessageText(...welcome(language));
@@ -51,7 +51,7 @@ export async function languageFromBot(ctx) {
 export async function saveContact(ctx) {
   const { contact } = ctx.message;
   if (contact.user_id !== ctx.from.id) return;
-  await User.save(ctx.from.id, { name: fullName(ctx.from), phone: contact.phone_number });
+  await User.save(ctx.from.id, { name: fullName(ctx.from), username: ctx.from.username, phone: contact.phone_number });
 }
 
 const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{${size}})+$)`, 'g'), ' ');

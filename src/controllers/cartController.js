@@ -13,7 +13,7 @@ import { invoiceLink } from './paymentController.js';
 import { notifyStaff } from './staffController.js';
 
 export async function getMe(req, res) {
-  const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name });
+  const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, username: req.telegramUser.username });
   res.json({ name: user.name, phone: user.phone, language: user.language });
 }
 
@@ -21,7 +21,7 @@ export async function setLanguage(req, res) {
   const { language } = req.body ?? {};
   if (!LANGUAGES.includes(language)) throw new BadRequest("Noto'g'ri til.");
   // The choice may be the first thing a new customer does.
-  await User.save(req.telegramUser.id, { name: req.telegramUser.name });
+  await User.save(req.telegramUser.id, { name: req.telegramUser.name, username: req.telegramUser.username });
   await changeLanguage(req.telegramUser.id, language);
   res.json({ ok: true });
 }
@@ -140,7 +140,7 @@ export async function createOrder(req, res) {
   if (req.body.total !== total) {
     throw new BadRequest("Narxlar o'zgardi. Menyuni yangilab, jami summani tekshiring.");
   }
-  const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, phone });
+  const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, username: req.telegramUser.username, phone });
   const order = await Order.create({
     userId: user.id, items, total, location, comment, payment, deliveryFee: fee,
   });

@@ -8,6 +8,7 @@ datasource db {
 
 enum OrderStatus {
   kutilmoqda
+  tasdiqlandi
   yetkazildi
 }
 
@@ -51,6 +52,9 @@ model Order {
   status    OrderStatus @default(kutilmoqda)
   createdAt DateTime    @default(now())
 
+  /// Delivery time promised when staff accepted the order.
+  minutes     Int?
+  acceptedAt  DateTime?
   deliveryFee Int           @default(0)
   payment     PaymentMethod @default(naqd)
   paidAt      DateTime?

@@ -210,6 +210,7 @@ main > h2 { margin: 28px 0 12px; }
 .order .total { margin: 12px 0 4px; font-size: 16px; }
 .order .button { margin-top: 12px; }
 .status { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 12px; background: #fff3d6; color: #7a4d00; }
+.status.tasdiqlandi { background: #dfeafb; color: #1d4580; }
 .status.yetkazildi { background: #e0f5e8; color: #14663a; }
 
 /* Sum of the chosen dishes, just above the tabs. */

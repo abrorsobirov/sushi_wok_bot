@@ -30,5 +30,17 @@ export const Order = {
       orderBy: { id: 'desc' },
       take: 200,
     }),
-  setStatus: (id, status) => prisma.order.update({ where: { id }, data: { status } }),
+  /** From waiting to accepted, or a new time for an accepted order. Resolves to false if it was in another state. */
+  accept: async (id, minutes, from = 'kutilmoqda') => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: from },
+      data: { status: 'tasdiqlandi', minutes, acceptedAt: new Date() },
+    });
+    return count === 1;
+  },
+  setStatus: (id, status) =>
+    prisma.order.update({
+      where: { id },
+      data: status === 'kutilmoqda' ? { status, minutes: null, acceptedAt: null } : { status },
+    }),
 };

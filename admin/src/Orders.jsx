@@ -9,6 +9,19 @@ const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: '
 const PAYMENTS = { naqd: 'Naqd', payme: 'Payme', click: 'Click', karta: 'Kartaga' };
 const km = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
+const TIMES = [[30, '30 daqiqa'], [40, '40 daqiqa'], [60, '1 soat'], [90, '1,5 soat']];
+const clock = new Intl.DateTimeFormat('ru-RU', { timeStyle: 'short' });
+const arrival = (o) => clock.format(new Date(o.acceptedAt).getTime() + o.minutes * 60000);
+
+function Times({ title, onPick }) {
+  return (
+    <div className="times">
+      <span>{title}</span>
+      {TIMES.map(([minutes, text]) => <button key={minutes} onClick={() => onPick(minutes)}>{text}</button>)}
+    </div>
+  );
+}
+
 function Payment({ order, onTransferred }) {
   if (order.payment === 'naqd') return 'Naqd';
   return (
@@ -89,13 +102,26 @@ export default function Orders({ isAdmin }) {
                   </td>
                   <td><Payment order={o} onTransferred={(paid) => change(o.id, { paid })} /></td>
                   <td>
+                    {o.status === 'kutilmoqda' && (
+                      <Times title="Necha daqiqada boradi?" onPick={(minutes) => change(o.id, { minutes })} />
+                    )}
                     <select
                       className={o.status} value={o.status} aria-label={`№${o.id} holati`}
                       onChange={(e) => change(o.id, { status: e.target.value })}
                     >
                       <option value="kutilmoqda">Kutilmoqda</option>
+                      {o.status === 'tasdiqlandi' && <option value="tasdiqlandi">Tasdiqlandi</option>}
                       <option value="yetkazildi">Yetkazildi</option>
                     </select>
+                    {o.status === 'tasdiqlandi' && (
+                      <>
+                        <div className="muted nowrap">≈ {arrival(o)} gacha</div>
+                        <details key={o.acceptedAt}>
+                          <summary>Vaqtni o'zgartirish</summary>
+                          <Times title="Hozirdan boshlab:" onPick={(minutes) => change(o.id, { minutes, again: true })} />
+                        </details>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

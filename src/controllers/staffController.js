@@ -1,5 +1,3 @@
-import { InlineKeyboard } from 'grammy';
-import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import {
   BadRequest, createStaffCode, hashPassword, isAdminPassword, isPassword, parseId, readStaffCode,
@@ -7,6 +5,7 @@ import {
 import { Cashier } from '../models/Cashier.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { orderButtons } from './deliveryController.js';
 
 const MIN_PASSWORD = 8;
 const ADMIN = 0; // Cashier ids start at 1.
@@ -104,7 +103,7 @@ export async function notifyStaff(order, user) {
     const [settings, cashiers] = await Promise.all([Settings.get(), Cashier.all()]);
     const chats = new Set([settings.adminChatId, ...cashiers.map((c) => c.chatId)].filter(Boolean));
     const text = orderText(order, user, settings);
-    const reply_markup = new InlineKeyboard().url('Admin Panel', `${config.miniAppUrl}/admin`);
+    const reply_markup = orderButtons(order.id);
     const sent = await Promise.allSettled([...chats].map((chat) =>
       bot.api.sendMessage(Number(chat), text, { reply_markup, link_preview_options: { is_disabled: true } })));
     for (const { reason } of sent) if (reason) console.error('Xodimga xabar yuborilmadi:', reason.message);

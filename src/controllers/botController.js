@@ -30,7 +30,7 @@ const spaced = (number, size) => String(number).replace(new RegExp(`\\B(?=(\\d{$
  * With a transfer, the message also says how much to send to which card.
  */
 export async function confirmOrder(telegramId, transfer) {
-  let text = "Buyurtmangiz muvaffaqiyatli qabul qilindi! Kuryerimiz tez orada bog'lanadi 🍣";
+  let text = 'Buyurtmangiz muvaffaqiyatli qabul qilindi! Kassir tasdiqlagach, qancha vaqtda yetib borishini shu yerga yozamiz 🍣';
   const options = {};
   if (transfer) {
     const { order, settings } = transfer;

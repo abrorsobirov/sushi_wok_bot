@@ -8,6 +8,7 @@ process.env.CLICK_TOKEN = '';
 const { parseSettings } = await import('../src/controllers/adminController.js');
 const { parseOrder } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
+const { acceptOrder, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
 const { orderText } = await import('../src/controllers/staffController.js');
 const { distanceKm, pointOf } = await import('../src/utils/distance.js');
 
@@ -61,6 +62,12 @@ test('staff see what was ordered, by whom, where and how far', () => {
   for (const part of ['№7', 'Pepperoni, 38 sm × 1', "105 000 so'm", "15 000 so'm", "to'lanmagan", '+998901234567', 'Navoiy 5', '1,1 km']) {
     assert.ok(text.includes(part), part);
   }
+});
+
+test('staff promise only the offered times', async () => {
+  assert.deepEqual(TIMES.map(timeText), ['30 daqiqa', '40 daqiqa', '1 soat', '1,5 soat']);
+  await assert.rejects(acceptOrder(1, 5));
+  await assert.rejects(acceptOrder(1, '40'));
 });
 
 test("the customer's comment reaches the staff", () => {

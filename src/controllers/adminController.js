@@ -7,6 +7,7 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { acceptOrder } from './deliveryController.js';
 
 const MAX_PRICE = 100_000_000;
 
@@ -69,7 +70,13 @@ export async function listOrders(req, res) {
 }
 
 export async function updateOrder(req, res) {
-  const { status, paid } = req.body ?? {};
+  const { status, paid, minutes, again } = req.body ?? {};
+  if (minutes !== undefined) {
+    if (!await acceptOrder(parseId(req.params.id), minutes, again === true)) {
+      throw new BadRequest("Bu zakazning holatini boshqa xodim o'zgartirdi. Qaytadan qarang.");
+    }
+    return res.json({ ok: true });
+  }
   if (typeof paid === 'boolean') {
     return res.json(await Order.setTransferred(parseId(req.params.id), paid));
   }

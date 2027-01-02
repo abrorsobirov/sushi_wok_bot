@@ -34,7 +34,7 @@ async function persist(call) {
 
 await persist(() => bot.api.setWebhook(`${config.miniAppUrl}/api/telegram`, {
   secret_token: config.webhookSecret,
-  allowed_updates: ['message', 'pre_checkout_query'],
+  allowed_updates: ['message', 'callback_query', 'pre_checkout_query'],
 }));
 await persist(() => bot.api.setChatMenuButton({
   menu_button: { type: 'web_app', text: 'Buyurtma', web_app: { url: config.miniAppUrl } },

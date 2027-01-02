@@ -46,6 +46,8 @@ model Order {
   items     Json
   total     Int // Includes deliveryFee.
   location  String
+  /// What the customer wants the cashier to know.
+  comment   String      @default("")
   status    OrderStatus @default(kutilmoqda)
   createdAt DateTime    @default(now())
 

@@ -32,7 +32,7 @@ export async function getOrders(req, res) {
 }
 
 export function parseOrder(body) {
-  const { items, phone, address, lat, lon, payment = 'naqd' } = body ?? {};
+  const { items, phone, address, comment, lat, lon, payment = 'naqd' } = body ?? {};
   if (!Array.isArray(items) || !items.length || items.length > 50) {
     throw new BadRequest("Savatcha bo'sh.");
   }
@@ -55,11 +55,15 @@ export function parseOrder(body) {
   const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
   if (!text && !hasPoint) throw new BadRequest('Manzilni yozing.');
   const point = hasPoint ? `https://maps.google.com/?q=${lat},${lon}` : '';
-  return { quantities, payment, phone: `+${digits}`, location: [text, point].filter(Boolean).join(' ') };
+  return {
+    quantities, payment, phone: `+${digits}`,
+    location: [text, point].filter(Boolean).join(' '),
+    comment: typeof comment === 'string' ? comment.trim().slice(0, 300) : '',
+  };
 }
 
 export async function createOrder(req, res) {
-  const { quantities, payment, phone, location } = parseOrder(req.body);
+  const { quantities, payment, phone, location, comment } = parseOrder(req.body);
   // Prices always come from the database, never from the app.
   const [products, settings] = await Promise.all([
     Product.byIds([...quantities.keys()]), Settings.get(),
@@ -81,7 +85,7 @@ export async function createOrder(req, res) {
   }
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, phone });
   const order = await Order.create({
-    userId: user.id, items, total, location, payment, deliveryFee: fee,
+    userId: user.id, items, total, location, comment, payment, deliveryFee: fee,
   });
   if (payment === 'naqd' || payment === 'karta') {
     await Promise.all([

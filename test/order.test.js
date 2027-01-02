@@ -62,3 +62,15 @@ test('staff see what was ordered, by whom, where and how far', () => {
     assert.ok(text.includes(part), part);
   }
 });
+
+test("the customer's comment reaches the staff", () => {
+  const body = { items: [{ id: 1, qty: 1 }], phone: '998901234567', address: 'Navoiy 5' };
+  assert.equal(parseOrder(body).comment, '');
+  assert.equal(parseOrder({ ...body, comment: { a: 1 } }).comment, '');
+  assert.equal(parseOrder({ ...body, comment: 'x'.repeat(400) }).comment.length, 300);
+  const { comment, location } = parseOrder({ ...body, comment: ' Eshik kodi 25 ' });
+  const order = { id: 7, total: 1, deliveryFee: 0, payment: 'naqd', items: [{ name: 'Fri', qty: 1 }], location };
+  const user = { name: 'Ali', phone: '+998901234567' };
+  assert.ok(orderText({ ...order, comment }, user, { lat: null }).startsWith('🔔 Yangi zakaz №7\n💬 Izoh: Eshik kodi 25\n\nFri × 1'));
+  assert.ok(orderText({ ...order, comment: '' }, user, { lat: null }).startsWith('🔔 Yangi zakaz №7\n\nFri × 1'));
+});

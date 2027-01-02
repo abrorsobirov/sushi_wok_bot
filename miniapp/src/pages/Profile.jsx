@@ -53,6 +53,7 @@ export default function Profile({ data, onRepeat }) {
             </p>
             <p className="muted">{date.format(new Date(order.createdAt))}</p>
             <ul>{order.items.map((i) => <li key={i.id}>{i.name} × {i.qty}</li>)}</ul>
+            {order.comment && <p className="muted comment">Izoh: {order.comment}</p>}
             {order.deliveryFee > 0 && <p className="muted">Yetkazib berish: {money(order.deliveryFee)}</p>}
             <p className="total">Jami <b>{money(order.total)}</b></p>
             <p className="muted">

@@ -84,6 +84,7 @@ export function orderText(order, user, settings) {
   const km = point && settings.lat !== null ? distanceKm(settings, point).toFixed(1).replace('.', ',') : null;
   return [
     `🔔 Yangi zakaz №${order.id}`,
+    order.comment && `💬 Izoh: ${order.comment}`,
     '',
     ...order.items.map((i) => `${i.name} × ${i.qty}`),
     '',
@@ -94,7 +95,7 @@ export function orderText(order, user, settings) {
     `Mijoz: ${user.name}, ${user.phone}`,
     `Manzil: ${order.location}`,
     km && `Masofa: ≈ ${km} km`,
-  ].filter((line) => line !== false && line !== null).join('\n').slice(0, 4096);
+  ].filter((line, i) => line || (line === '' && i !== 1)).join('\n').slice(0, 4096);
 }
 
 /** Tells the admin and every cashier. The order is already saved, so nothing here may fail it. */

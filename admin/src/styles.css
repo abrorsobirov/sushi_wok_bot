@@ -33,6 +33,7 @@ table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 13px; font-weight: 500; color: var(--muted); }
 th, td { padding: 12px 14px; vertical-align: top; }
 tbody tr { border-top: 1px solid var(--line); }
+td .comment { max-width: 280px; margin: 8px 0 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
 td a { color: inherit; }
 td img { display: block; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
 select.kutilmoqda { background: #fff3d6; border-color: #f2dca6; }

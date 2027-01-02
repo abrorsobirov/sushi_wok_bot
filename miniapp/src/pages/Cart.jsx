@@ -8,6 +8,7 @@ import Picker from '../components/Picker.jsx';
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
+  const [comment, setComment] = useState('');
   const [point, setPoint] = useState(null);
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
@@ -44,7 +45,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      const order = await api('/orders', { items, phone, address, payment, total, ...point });
+      const order = await api('/orders', { items, phone, address, comment, payment, total, ...point });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
       // A transfer needs the card number, which the next page shows.
@@ -106,6 +107,14 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
           {point ? '✅ Joylashuv olindi' : '📍 Joylashuvni yuborish'}
         </button>
       )}
+
+      <label className="field">
+        Kassirga izoh (ixtiyoriy)
+        <textarea
+          rows={3} maxLength={300} placeholder="Masalan: achchiq bo'lmasin, eshik kodi 25"
+          value={comment} onChange={(e) => setComment(e.target.value)}
+        />
+      </label>
 
       {methods.length > 1 && (
         <fieldset className="pay">

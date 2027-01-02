@@ -50,7 +50,7 @@
 ::selection { background: var(--fill); color: #fff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body, h1, h2, h3, p, ul, ol { margin: 0; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 img { display: block; width: 100%; height: auto; }
@@ -133,7 +133,7 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 .bars .now::after { animation: fill 5s linear forwards; }
 
 .search { width: 100%; height: 48px; margin-top: 14px; padding: 0 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); }
-.search::placeholder, .field input::placeholder { color: var(--muted); opacity: 1; }
+.search::placeholder, .field :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .chips { position: sticky; z-index: 4; top: 0; gap: 8px; margin-top: 4px; padding-block: 10px; background: var(--ink); }
 .chips button { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid transparent; border-radius: 20px; background: var(--surface); font-weight: 500; }
 .section { padding-top: 20px; scroll-margin-top: 56px; }
@@ -190,7 +190,9 @@ main.choosing { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 [role='switch']:checked { background: #1f9d55; }
 [role='switch']:checked::after { transform: translateX(20px); }
 .field { display: block; margin-top: 14px; font-size: 14px; color: var(--muted); }
-.field input { display: block; width: 100%; height: 50px; margin-top: 4px; padding: 0 16px; font-size: 16px; color: var(--text); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.field :is(input, textarea) { display: block; width: 100%; height: 50px; margin-top: 4px; padding: 0 16px; font-size: 16px; color: var(--text); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.field textarea { height: auto; padding-block: 12px; line-height: 1.4; resize: none; }
+.comment { overflow-wrap: anywhere; white-space: pre-line; }
 .pay { margin: 18px 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .pay legend { padding: 0 0 6px; font-size: 14px; color: var(--muted); }
 .pay label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 24px; font-weight: 600; white-space: nowrap; cursor: pointer; }

@@ -14,7 +14,14 @@ export async function start(ctx) {
   if (!config.miniAppUrl) {
     return ctx.reply("Ilova manzili hali ulanmagan. .env faylidagi MINI_APP_URL ni to'ldiring.");
   }
-  await ctx.reply(...welcome(user.language));
+  const [text, options] = welcome(user.language);
+  try {
+    await ctx.replyWithPhoto(`${config.miniAppUrl}/images/welcome.jpg`, { caption: text, ...options });
+  } catch (error) {
+    // The button matters more than the logo above it.
+    console.error('Logotip yuborilmadi:', error.message);
+    await ctx.reply(text, options);
+  }
 }
 
 const LANGUAGE_NAMES = { ru: '🇷🇺 Русский', uz: "🇺🇿 O'zbekcha", en: '🇬🇧 English' };
@@ -46,7 +53,10 @@ export async function languageFromBot(ctx) {
   await User.save(ctx.from.id, { name: fullName(ctx.from), username: ctx.from.username });
   await changeLanguage(ctx.from.id, language);
   await ctx.answerCallbackQuery();
-  await ctx.editMessageText(...welcome(language));
+  const [text, options] = welcome(language);
+  // Messages from before the logo are plain text.
+  if (ctx.msg?.photo) await ctx.editMessageCaption({ caption: text, ...options });
+  else await ctx.editMessageText(text, options);
 }
 
 export async function saveContact(ctx) {

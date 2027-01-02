@@ -114,6 +114,7 @@ const TEXTS = {
   "Bu taomlar endi menyuda yo'q": ['Этих блюд больше нет в меню', 'These dishes are no longer on the menu'],
   "{sum}ni shu kartaga o'tkazing:": ['Переведите {sum} на эту карту:', 'Transfer {sum} to this card:'],
   Nusxalandi: ['Скопировано', 'Copied'],
+  "Bo'lmadi, raqamni bosib turib nusxalang": ['Не вышло: нажмите на номер и удерживайте', 'Press and hold the number to copy it'],
   'Raqamni nusxalash': ['Скопировать номер', 'Copy number'],
   'Zakaz qabul qilindi': ['Заказ принят', 'Order received'],
   Tayyorlanmoqda: ['Готовится', 'Being prepared'],

@@ -217,7 +217,7 @@ export default function Settings({ onPlaced }) {
           Mahsulotlar halol
         </label>
         <label className="wide">
-          5 yulduzli haqiqiy otzivlar, har biri alohida qatorda. Yozgan odam rozi bo'lsin.
+          Haqiqiy otzivlar, har biri alohida qatorda. 5 yulduzdan kam bo'lsa, ismidan keyin yozing: Ali (4). Yozgan odam rozi bo'lsin.
           <textarea
             rows={4} placeholder="Ismi: otziv matni va Google havolasi"
             value={about.reviews} onChange={(e) => setAbout({ ...about, reviews: e.target.value })}

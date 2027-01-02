@@ -75,6 +75,7 @@ const TEXTS = {
   "To'lov": ['Оплата', 'Payment'],
   'Sushi va wok yetkazib berish, Andijon': ['Доставка суши и вок, Андижан', 'Sushi and wok delivery, Andijan'],
   "Qo'ng'iroq qilish": ['Позвонить', 'Call us'],
+  "Videoni to'xtatish yoki davom ettirish": ['Остановить или продолжить видео', 'Pause or play the video'],
   "Xaritada ko'rish": ['Посмотреть на карте', 'See on the map'],
   'Manzil': ['Адрес', 'Address'],
   Til: ['Язык', 'Language'],

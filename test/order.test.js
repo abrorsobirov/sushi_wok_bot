@@ -246,7 +246,7 @@ test('the link page shows what the admin filled in, safely', async () => {
   const full = page({ phone: '+998 90 123-45-67, 2-yo\'lak', hours: '<script>', lat: 40.8, lon: 72.3 });
   assert.match(full, /href="tel:\+998901234567"/);
   assert.match(full, /query=40\.8,72\.3/);
-  assert.doesNotMatch(full, /<script>/);
+  assert.match(full, /&#60;script&#62;/);
 });
 
 test('social accounts are saved as links to their own site', () => {

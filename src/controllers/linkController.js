@@ -145,7 +145,7 @@ main { position: relative; max-width: 440px; margin: 0 auto; padding: 0 20px 32p
 .film svg { display: block; width: 24px; height: 24px; stroke: #f7f5f0; stroke-width: 2; }
 .film .play, .film.paused .pause { display: none; }
 .film.paused .play { display: block; }
-.film + .neon { position: absolute; z-index: 1; top: 14px; left: 50%; transform: translateX(-50%); }
+.film + .neon { position: absolute; z-index: 1; top: 14px; left: 14px; }
 /* Today's hours in neon figures; the film shows through the circle and its thin edge slowly changes colour. */
 .neon { display: grid; place-content: center; width: 104px; height: 104px; margin: 0; border-radius: 50%; background: #0a0c1459; color: #ffe3ef; font-size: 23px; font-weight: 500; line-height: 1.1; letter-spacing: 1px; text-align: center; white-space: pre; text-shadow: 0 0 3px #ff2f8e, 0 0 8px #ff2f8e, 0 0 16px #ff2f8e; }
 .neon.always { font-size: 34px; }

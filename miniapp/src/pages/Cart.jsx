@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, currentCurrency, money, paymentName, som } from '../api.js';
 import {
-  askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, openPage, telegram,
+  askLocation, askPhone, askToWrite, canAskLocation, canAskPhone, canPayOnline, openInvoice, openPage, telegram,
 } from '../telegram.js';
 import { t } from '../i18n.js';
 import { small } from '../pictures.js';
@@ -98,6 +98,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onCurrency, onRel
     setSending(true);
     setError('');
     try {
+      await askToWrite();
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
       const order = await api('/orders', { items, phone, address, comment, payment, total, ...(isMine && { lat: place.lat, lon: place.lon }) });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);

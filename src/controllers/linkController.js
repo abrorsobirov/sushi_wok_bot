@@ -106,6 +106,14 @@ ${person}
 </section>`;
 }
 
+/** Today's hours, or "24/7" when the admin wrote that; the page's script picks the day. */
+function neonSign(hours, week, title) {
+  const time = week ? week[0].time : hours.trim() === '24/7' && '24/7';
+  if (!time) return '';
+  const days = week ? ` data-week="${safe(JSON.stringify(week.map((day) => day.time)))}"` : '';
+  return `<p class="neon${week ? '' : ' always'}" role="img"${days} aria-label="${safe(title)}: ${safe(time)}">${safe(time.replace(/\s*[–-]\s*/, '\n'))}</p>`;
+}
+
 export function linkPage({ settings, language, username, photo = '', site = '' }) {
   const say = (text) => t(language, text);
   const about = say('Sushi va wok yetkazib berish, Andijon');
@@ -138,14 +146,17 @@ main { position: relative; max-width: 440px; margin: 0 auto; padding: 0 20px 32p
 .film .play, .film.paused .pause { display: none; }
 .film.paused .play { display: block; }
 .film + .neon { position: absolute; z-index: 1; top: 14px; left: 50%; transform: translateX(-50%); }
-/* Today's hours as a neon sign: two glass tubes, a cyan frame and pink figures. */
-.neon { margin: 0; padding: 7px 14px 8px; border: 2px solid #7df1ff; border-radius: 12px; background: #0a0c24b3; box-shadow: 0 0 10px #19c8ff, 0 0 26px #19c8ff80, inset 0 0 10px #19c8ff99; color: #ffd9ea; font-size: 23px; font-weight: 500; line-height: 1.2; letter-spacing: 1px; white-space: nowrap; text-shadow: 0 0 3px #ff2f8e, 0 0 8px #ff2f8e, 0 0 18px #ff2f8e; }
+/* Today's hours in neon figures; the film shows through the circle and its thin edge slowly changes colour. */
+.neon { display: grid; place-content: center; width: 104px; height: 104px; margin: 0; border-radius: 50%; background: #0a0c1459; color: #ffe3ef; font-size: 23px; font-weight: 500; line-height: 1.1; letter-spacing: 1px; text-align: center; white-space: pre; text-shadow: 0 0 3px #ff2f8e, 0 0 8px #ff2f8e, 0 0 16px #ff2f8e; }
+.neon.always { font-size: 34px; }
+.neon::before, .neon::after { content: ''; position: absolute; inset: 0; padding: 2px; border-radius: 50%; background: conic-gradient(#ff4fa3, #7a5cff, #2f8bff, #22d3b6, #ffb02e, #ff4fa3); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: turn 9s linear infinite; }
+.neon::after { inset: -2px; padding: 5px; filter: blur(5px); opacity: .6; }
 .logo { position: relative; width: 116px; height: 113px; margin: -72px auto 0; }
 .logo img { position: relative; display: block; width: 100%; height: 100%; }
 /* A blurred colour wheel turns behind the logo, as in the app, so its edge keeps changing colour. */
 .logo::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(#ff3b2f, #ffb02e, #ff4fa3, #7a5cff, #2f8bff, #22d3b6, #ff3b2f); filter: blur(8px); animation: turn 5s linear infinite; }
 @keyframes turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .logo::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .logo::before, .neon::before, .neon::after { animation: none; } }
 h1 { margin: 14px 0 20px; text-align: center; font-size: 20px; font-weight: 600; text-wrap: balance; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid #f7f5f0; outline-offset: 3px; }
@@ -195,7 +206,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <video src="/video/sushi.mp4" poster="/video/sushi.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
 <button type="button" aria-label="${safe(say("Videoni to'xtatish yoki davom ettirish"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12M15 6v12"/><path class="play" d="M8 5.5v13l11-6.5z"/></svg></button>
 </div>
-${week ? `<p class="neon" role="img" data-week="${safe(JSON.stringify(week.map((day) => day.time)))}" aria-label="${safe(say('Ish vaqti'))}: ${safe(week[0].time)}">${safe(week[0].time)}</p>` : ''}
+${neonSign(settings.hours, week, say('Ish vaqti'))}
 <div class="logo"><img src="/images/logo.svg" alt="Sushi Wok" width="116" height="113"></div>
 <h1>${safe(about)}</h1>
 <a class="order" href="https://t.me/${safe(username)}?startapp">${safe(say('Buyurtma berish'))}</a>
@@ -211,12 +222,12 @@ const film = document.querySelector('.film'), video = film.querySelector('video'
 const show = () => film.classList.toggle('paused', video.paused);
 video.onplay = video.onpause = show;
 const sign = document.querySelector('.neon');
-if (sign) {
+if (sign?.dataset.week) {
   // The day it is in Andijan, wherever the customer is.
   const day = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tashkent' })).getDay();
   const time = JSON.parse(sign.dataset.week)[(day + 6) % 7];
-  sign.ariaLabel = sign.ariaLabel.replace(sign.textContent, time);
-  sign.textContent = time;
+  sign.ariaLabel = sign.ariaLabel.replace(JSON.parse(sign.dataset.week)[0], time);
+  sign.textContent = time.replace(/\\s*[–-]\\s*/, '\\n');
 }
 film.querySelector('button').onclick = () => (video.paused ? video.play() : video.pause());
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { video.autoplay = false; video.pause(); }

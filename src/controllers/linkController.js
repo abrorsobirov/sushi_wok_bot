@@ -1,6 +1,7 @@
 import config from '../config/default.js';
 import { bot } from '../core/bot.js';
 import { Settings } from '../models/Settings.js';
+import { SitePhoto } from '../models/SitePhoto.js';
 import { LANGUAGES, t } from '../utils/i18n.js';
 
 const ICONS = {
@@ -52,26 +53,28 @@ function googleStars({ googleRating: rating, googleCount }, say) {
 <b>${rating.toFixed(1).replace('.', ',')}</b><small>${say('Google xaritasida {n} ta baho', { n: googleCount })}</small></a>`;
 }
 
-function aboutUs(settings, language) {
+function aboutUs(settings, language, photo) {
   const { halal, foundedYear, founder, servedCount, deliveredCount } = settings;
   const say = (text, values) => safe(t(language, text, values));
   const facts = [
     foundedYear && say("{year}-yildan beri Andijonda ishlaymiz.", { year: foundedYear }),
-    founder && say('Asoschimiz: {name}.', { name: founder }),
     halal && say('Mahsulotlarimiz halol.'),
   ].filter(Boolean);
   const numbers = [[servedCount, 'kishiga xizmat qildik'], [deliveredCount, 'kishiga yetkazib berdik']].filter(([n]) => n);
   const stars = googleStars(settings, say);
-  if (!facts.length && !numbers.length && !stars) return '';
+  const person = founder && `<div class="founder">${photo ? `<img src="${safe(photo)}" alt="" width="88" height="88">` : ''}
+<div><b>${safe(founder)}</b><small>${say('Asoschimiz')}</small></div></div>`;
+  if (!facts.length && !numbers.length && !stars && !person) return '';
   return `<section>
 <h2>${say('Biz haqimizda')}</h2>
 ${facts.length ? `<p>${facts.join(' ')}</p>` : ''}
 ${numbers.length ? `<dl>${numbers.map(([n, text]) => `<div><dt>${say(text)}</dt><dd>${count.format(n)}</dd></div>`).join('')}</dl>` : ''}
+${person}
 ${stars}
 </section>`;
 }
 
-export function linkPage({ settings, language, username, site = '' }) {
+export function linkPage({ settings, language, username, photo = '', site = '' }) {
   const say = (text) => t(language, text);
   const about = say('Sushi va wok yetkazib berish, Andijon');
   const languages = LANGUAGES.map((id) =>
@@ -125,6 +128,10 @@ dl { display: flex; gap: 20px; margin: 20px 0 0; }
 dl div { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 dt { color: #b5b4b0; font-size: 15px; }
 dd { margin: 0; font-size: 28px; font-weight: 700; color: #e6bd68; white-space: nowrap; }
+.founder { display: flex; align-items: center; gap: 16px; margin-top: 24px; }
+.founder img { border-radius: 50%; object-fit: cover; }
+.founder b { display: block; font-size: 18px; font-weight: 600; }
+.founder small { font-size: 15px; color: #b5b4b0; }
 .rating { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; min-height: 44px; margin-top: 16px; }
 .rating small { font-size: 15px; color: #b5b4b0; text-decoration: underline; text-underline-offset: 3px; }
 .stars { position: relative; font-size: 22px; line-height: 1; white-space: nowrap; color: #4b4c52; }
@@ -147,7 +154,7 @@ nav [aria-current] { color: #f7f5f0; font-weight: 600; }
 <ul>
 ${rows(settings, say).map(row).join('\n')}
 </ul>
-${aboutUs(settings, language)}
+${aboutUs(settings, language, photo)}
 <nav aria-label="${safe(say('Til'))}">${languages}</nav>
 </main>
 <script>
@@ -164,9 +171,9 @@ show();
 
 /** The page for the restaurant's Instagram profile: order, contacts and place behind one link. */
 export async function showLinks(req, res) {
-  const [settings] = await Promise.all([Settings.get(), bot.init()]);
+  const [settings, photo] = await Promise.all([Settings.get(), SitePhoto.url('founder'), bot.init()]);
   const language = LANGUAGES.includes(req.query.til) ? req.query.til : 'ru';
   // Visitors share one copy, so a busy day doesn't reach the database.
   res.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=3600');
-  res.type('html').send(linkPage({ settings, language, username: bot.botInfo.username, site: config.miniAppUrl }));
+  res.type('html').send(linkPage({ settings, photo, language, username: bot.botInfo.username, site: config.miniAppUrl }));
 }

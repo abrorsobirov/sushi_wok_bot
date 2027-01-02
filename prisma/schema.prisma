@@ -158,3 +158,9 @@ model SiteTry {
   tries   Int      @default(0)
   triedAt DateTime
 }
+
+/// Small JPEG pictures that the admin uploads for the links page: "founder".
+model SitePhoto {
+  name String @id
+  data Bytes
+}

@@ -8,6 +8,7 @@ import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { feeMissing, Settings } from '../models/Settings.js';
 import { SiteCode, SiteTry } from '../models/SiteLogin.js';
+import { SitePhoto } from '../models/SitePhoto.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isPaymentLink } from '../utils/payments.js';
 import { isRoughPlace } from '../utils/places.js';
@@ -184,6 +185,23 @@ export async function getSettings(req, res) {
 
 export async function updateSettings(req, res) {
   res.json(forPanel(await Settings.save(parseSettings(req.body))));
+}
+
+export async function getFounderPhoto(req, res) {
+  res.json({ url: await SitePhoto.url('founder') });
+}
+
+/** The panel sends a small square JPEG. */
+export async function saveFounderPhoto(req, res) {
+  const isJpeg = Buffer.isBuffer(req.body) && req.body.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+  if (!isJpeg) throw new BadRequest('Rasm JPEG bo\'lishi kerak.');
+  await SitePhoto.save('founder', req.body);
+  await getFounderPhoto(req, res);
+}
+
+export async function deleteFounderPhoto(req, res) {
+  await SitePhoto.remove('founder');
+  res.status(204).end();
 }
 
 export async function listProducts(req, res) {

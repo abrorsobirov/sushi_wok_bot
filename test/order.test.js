@@ -249,7 +249,7 @@ test('the link page shows what the admin filled in, safely', async () => {
   assert.match(full, /&#60;script&#62;/);
   assert.doesNotMatch(full, /Biz haqimizda/);
   const about = page({ foundedYear: 2019, founder: 'Temur', servedCount: 1500, halal: false });
-  assert.match(about, /2019-yildan beri.* Asoschimiz: Temur\./);
+  assert.match(about, /2019-yildan beri[\s\S]*Temur[\s\S]*Asoschimiz/);
   assert.doesNotMatch(about, /halol|yetkazib berdik/);
   assert.throws(() => parseSettings({ foundedYear: 20190 }));
   assert.throws(() => parseSettings({ servedCount: -1 }));

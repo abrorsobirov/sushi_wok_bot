@@ -21,9 +21,10 @@ const NUMBERS = [
   ['deliveredCount', 'Nechta kishiga yetkazilgan', 500],
   ['googleRating', 'Google xaritadagi baho', 4.2],
   ['googleCount', 'Google baholari soni', 15],
+  ['googleFive', 'Shundan 5 yulduzlisi', 10],
 ];
-const aboutOf = ({ halal, founder, ...settings }) => ({
-  halal, founder, ...Object.fromEntries(NUMBERS.map(([key]) => [key, settings[key] || ''])),
+const aboutOf = ({ halal, founder, reviews, ...settings }) => ({
+  halal, founder, reviews, ...Object.fromEntries(NUMBERS.map(([key]) => [key, settings[key] || ''])),
 });
 
 /** What only the admin may set: delivery price, card, the restaurant's place. */
@@ -84,7 +85,7 @@ export default function Settings({ onPlaced }) {
   const linksChanged = LINKS.some(([key]) => links[key].trim() !== settings[key]);
   const contactsChanged = CONTACTS.some(([key]) => contacts[key].trim() !== settings[key]);
   const aboutTyped = {
-    halal: about.halal, founder: about.founder.trim(),
+    halal: about.halal, founder: about.founder.trim(), reviews: about.reviews.trim(),
     ...Object.fromEntries(NUMBERS.map(([key]) => [key, Number(about[key])])),
   };
   const aboutChanged = Object.keys(aboutTyped).some((key) => aboutTyped[key] !== settings[key]);
@@ -214,6 +215,13 @@ export default function Settings({ onPlaced }) {
             onChange={(e) => setAbout({ ...about, halal: e.target.checked })}
           />
           Mahsulotlar halol
+        </label>
+        <label className="wide">
+          Google'dagi 5 yulduzli otzivlar, har biri alohida qatorda. Yozgan odam rozi bo'lsin.
+          <textarea
+            rows={4} placeholder="Ismi: otziv matni"
+            value={about.reviews} onChange={(e) => setAbout({ ...about, reviews: e.target.value })}
+          />
         </label>
         {aboutChanged && <button>Saqlash</button>}
       </form>

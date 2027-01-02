@@ -157,6 +157,16 @@ export function parseSettings(body) {
   }
   if (body?.halal !== undefined) settings.halal = body.halal === true;
   if (typeof body?.founder === 'string') settings.founder = body.founder.trim().slice(0, 60);
+  if (body?.reviews !== undefined) {
+    const lines = String(body.reviews).split('\n').map((line) => line.trim()).filter(Boolean);
+    if (lines.some((line) => !/^[^:]{1,40}:\s*\S/.test(line))) {
+      throw new BadRequest("Har bir otzivni alohida qatorga yozing. Masalan: Aziz: Juda mazali!");
+    }
+    if (lines.length > 10 || lines.some((line) => line.length > 600)) {
+      throw new BadRequest("10 tagacha otziv yozing, har biri 600 belgidan oshmasin.");
+    }
+    settings.reviews = lines.join('\n');
+  }
   if (body?.foundedYear !== undefined) {
     const { foundedYear: year } = body;
     if (year !== 0 && !(Number.isInteger(year) && year >= 1900 && year <= new Date().getFullYear())) {
@@ -170,7 +180,7 @@ export function parseSettings(body) {
     settings.googleRating = rating;
   }
   for (const [key, label] of [
-    ['servedCount', 'Mijozlar soni'], ['deliveredCount', 'Mijozlar soni'], ['googleCount', 'Baholar soni'],
+    ['servedCount', 'Mijozlar soni'], ['deliveredCount', 'Mijozlar soni'], ['googleCount', 'Baholar soni'], ['googleFive', '5 yulduzlilar soni'],
   ]) {
     if (body?.[key] !== undefined) settings[key] = parsePrice(body[key], label);
   }

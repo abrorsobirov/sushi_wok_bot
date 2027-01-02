@@ -115,6 +115,9 @@ model Settings {
   /// The restaurant's rating on Google Maps, copied by the admin.
   googleRating Float   @default(0)
   googleCount  Int     @default(0)
+  googleFive   Int     @default(0)
+  /// Five-star Google reviews, one on each line: "Name: text".
+  reviews      String  @default("")
   /// The admin's own Telegram chat, where new orders are sent.
   adminChatId  BigInt?
   /// Unused since cashiers have their own table.

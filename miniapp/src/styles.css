@@ -47,6 +47,21 @@
   --title: 'Source Serif 4 Variable', Georgia, serif;
   color-scheme: light;
 }
+/* The same look on black. Switched on with data-background="dark" in index.html. */
+:root[data-background='dark'] {
+  --ink: #111214;
+  --text: #f7f5f0;
+  --soft: #dcdad5;
+  --accent: #e6bd68;
+  --red: #fff;
+  --surface: #1b1c20;
+  --pill: #34353b;
+  --muted: #b5b4b0;
+  --line: #ffffff26;
+  --close: #121317a6;
+  --error: #ff8a7f;
+  color-scheme: dark;
+}
 ::selection { background: var(--fill); color: #fff; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body, h1, h2, h3, p, ul, ol { margin: 0; }
@@ -308,13 +323,15 @@ main > h2 { margin: 28px 0 12px; }
   .tabs .active { color: var(--accent); background: none; border-color: transparent; }
 
   .tiles, .grid { gap: 10px 8px; }
-  .tiles button, .dish, .list li { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .tiles button, .dish, .list li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .tiles button { align-self: stretch; display: flex; flex-direction: column; min-height: 100%; padding-bottom: 10px; }
   .tiles img, .photo img, .list img, .line img, .sheet img { background: #222428; }
   .tiles img, .photo img { border-radius: 9px 9px 0 0; }
   .tiles img { margin-bottom: 10px; }
   .dish { padding-bottom: 12px; }
   .dish > :not(.photo) { padding-inline: 5px; }
+  /* Room for the longest Russian word, «Маринованный», in the narrowest column. */
+  .dish > h3 { padding-inline: 1px; letter-spacing: -0.015em; hyphens: auto; }
   .photo { margin-bottom: 16px; }
   .photo .plus, .photo .stepper { right: 5px; bottom: -14px; }
   .about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 11.5px; line-height: 1.3; color: var(--muted); }
@@ -328,6 +345,14 @@ main > h2 { margin: 28px 0 12px; }
   .list .pill { padding: 0; background: none; }
   .line img { border-radius: 8px; }
   .order, .upsell { border: 1px solid var(--line); }
+}
+
+[data-background='dark'] {
+  .tabs { background: #1f2024; }
+  .button.light { color: var(--text); border-color: #ffffff59; }
+  .order-bar, .pay label:has(:checked) { color: #17181b; }
+  /* Photos melt into their cards. */
+  .tiles img, .photo img, .list img, .line img, .sheet img, .ring img { background: none; }
 }
 
 @keyframes pop { 35% { transform: scale(0.92) rotate(-2deg); } 70% { transform: scale(1.06) rotate(1.5deg); } }

@@ -236,3 +236,23 @@ test('six digits are a code from the bot, anything else is a password', async ()
   assert.match(createSiteCode(), /^\d{6}$/);
   assert.deepEqual(['012345', ' 012 345 ', '12345', '12345678', 'parol1'].map(siteCodeIn), ['012345', '012345', null, null, null]);
 });
+
+test('the link page shows what the admin filled in, safely', async () => {
+  const { linkPage } = await import('../src/controllers/linkController.js');
+  const empty = { instagram: '', telegram: '', phone: '', address: '', hours: '', lat: null, lon: null };
+  const page = (changes) => linkPage({ settings: { ...empty, ...changes }, language: 'uz', username: 'test_bot' });
+  assert.match(page({}), /t\.me\/test_bot\?startapp/);
+  assert.doesNotMatch(page({}), /<li>/);
+  const full = page({ phone: '+998 90 123-45-67, 2-yo\'lak', hours: '<script>', lat: 40.8, lon: 72.3 });
+  assert.match(full, /href="tel:\+998901234567"/);
+  assert.match(full, /query=40\.8,72\.3/);
+  assert.doesNotMatch(full, /<script>/);
+});
+
+test('social accounts are saved as links to their own site', () => {
+  assert.equal(parseSettings({ instagram: '@sushi.wok' }).instagram, 'https://www.instagram.com/sushi.wok');
+  assert.equal(parseSettings({ instagram: 'instagram.com/sushi_wok/?igsh=1' }).instagram, 'https://www.instagram.com/sushi_wok');
+  assert.equal(parseSettings({ telegram: 'https://t.me/+AbCd' }).telegram, 'https://t.me/+AbCd');
+  assert.equal(parseSettings({ telegram: '' }).telegram, '');
+  for (const bad of ['https://evil.uz/a', 'javascript:alert(1)', 'a b']) assert.throws(() => parseSettings({ instagram: bad }));
+});

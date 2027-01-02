@@ -103,6 +103,9 @@ model Settings {
   hours        String  @default("")
   address      String  @default("")
   phone        String  @default("")
+  /// Links on the page for the Instagram profile. Empty: not shown.
+  instagram    String  @default("")
+  telegram     String  @default("")
   /// The admin's own Telegram chat, where new orders are sent.
   adminChatId  BigInt?
   /// Unused since cashiers have their own table.

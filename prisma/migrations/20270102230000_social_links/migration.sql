@@ -1,0 +1,2 @@
+ALTER TABLE "Settings" ADD COLUMN "instagram" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Settings" ADD COLUMN "telegram" TEXT NOT NULL DEFAULT '';

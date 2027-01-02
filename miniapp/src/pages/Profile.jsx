@@ -48,6 +48,7 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
       {orders?.length === 0 && <p className="empty">{t("Hali buyurtma yo'q.")}</p>}
       {orders?.map((order) => {
         const unpaid = order.payment !== 'naqd' && !order.paidAt;
+        const payable = unpaid && !order.feePending; // The sum is not final until delivery is priced.
         const online = data.payments.includes(order.payment);
         const available = order.items.filter((i) => onMenu.has(i.id));
         return (
@@ -61,19 +62,20 @@ export default function Profile({ data, history, onRepeat, onLanguage }) {
             <ul>{order.items.map((i) => <li key={i.id}>{itemName(i)} × {i.qty}</li>)}</ul>
             {order.comment && <p className="muted comment">{t('Izoh: {text}', { text: order.comment })}</p>}
             {order.deliveryFee > 0 && <p className="muted">{t('Yetkazib berish')}: {som(order.deliveryFee)}</p>}
+            {order.feePending && <p className="muted">{t('Yetkazib berish')}: {t("pullik, kassir narxini qo'shib, botga yozadi")}</p>}
             <p className="total">{t('Jami')} <b>{som(order.total)}</b></p>
             <p className="muted">
               {paymentName(order.payment)}
               {order.payment !== 'naqd' && (unpaid ? `: ${order.receiptId ? t('chek yuborildi') : t("to'lanmagan")}` : `: ${t("to'langan")} ✅`)}
             </p>
-            {unpaid && order.payment === 'karta' && data.card && (
+            {payable && order.payment === 'karta' && data.card && (
               <CardNumber card={data.card} total={order.total} />
             )}
-            {unpaid && !order.receiptId && data.links[order.payment] && (
+            {payable && !order.receiptId && data.links[order.payment] && (
               <PaymentLink name={order.payment} url={data.links[order.payment]} total={order.total} />
             )}
-            {unpaid && !online && <Receipt order={order} onSent={load} />}
-            {unpaid && online && canPayOnline && (
+            {payable && !online && <Receipt order={order} onSent={load} />}
+            {payable && online && canPayOnline && (
               <button className="button wide" onClick={() => pay(order.id)}>
                 {t("{name} orqali to'lash", { name: paymentName(order.payment) })}
               </button>

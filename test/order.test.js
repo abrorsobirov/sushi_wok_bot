@@ -8,7 +8,7 @@ process.env.CLICK_TOKEN = '';
 const { parseSettings } = await import('../src/controllers/adminController.js');
 const { parseOrder, quoteDelivery } = await import('../src/controllers/cartController.js');
 const { paymentProblem } = await import('../src/controllers/paymentController.js');
-const { acceptOrder, moveOrder, orderButtons, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
+const { acceptOrder, priceDelivery, moveOrder, orderButtons, TIMES, timeText } = await import('../src/controllers/deliveryController.js');
 const { readyAnswer } = await import('../src/controllers/chatController.js');
 const { topicOf } = await import('../src/utils/questions.js');
 const { orderText } = await import('../src/controllers/staffController.js');
@@ -49,7 +49,6 @@ test('settings reject bad prices and places', () => {
   assert.deepEqual(parseSettings({ deliveryPaid: false }), { deliveryPaid: false });
   assert.deepEqual(parseSettings({ lat: 41.3, lon: 69.2 }), { lat: 41.3, lon: 69.2 });
   assert.throws(() => parseSettings({ deliveryPerKm: 0 }));
-  assert.throws(() => parseSettings({ deliveryMaxKm: 0 }));
   assert.throws(() => parseSettings({ lat: 41.3 }));
   assert.throws(() => parseSettings({ lat: 141, lon: 69 }));
   assert.deepEqual(parseSettings({ cardNumber: '1111 2222 3333 4444', cardHolder: ' A B ' }), {
@@ -91,6 +90,20 @@ test("the customer's comment reaches the staff", () => {
   assert.ok(orderText({ ...order, comment: '' }, user, { lat: null }).startsWith('🔔 Yangi zakaz №7\n\nFri × 1'));
 });
 
+test('staff price the delivery before they accept an order', async () => {
+  const order = { id: 7, status: 'kutilmoqda', total: 45000, deliveryFee: 0, feePending: true, payment: 'naqd', items: [{ name: 'Fri', qty: 1 }], location: 'Navoiy 5' };
+  const data = (changes, ...rest) =>
+    orderButtons({ ...order, ...changes }, ...rest).inline_keyboard.flat().map((b) => b.callback_data).filter(Boolean);
+  assert.ok(data().every((d) => /^fee:7:\d+:yoq$/.test(d)));
+  const priced = { feePending: false, deliveryFee: 15000, feeBy: 'Admin' };
+  assert.deepEqual(data(priced), ['ok:7:30', 'ok:7:40', 'ok:7:60', 'ok:7:90', 'fee:7:edit']);
+  assert.ok(data(priced, true).includes('fee:7:20000:15000'));
+  assert.ok(!data({ ...priced, paidAt: new Date() }).includes('fee:7:edit'));
+  assert.match(orderText(order, { name: 'Ali', phone: '+998901234567' }, { lat: null }), /yetkazishsiz[\s\S]*Yetkazish narxini tanlang/);
+  // Each is refused before the database is asked.
+  for (const fee of [-1, 15, 1.5, '15000', 6_000_000]) await assert.rejects(priceDelivery(7, fee, null, 'Admin'), /narxi/);
+});
+
 test('an order moves one stage at a time', async () => {
   // Each is refused before the database is asked.
   for (const [from, to] of [
@@ -128,7 +141,8 @@ test('ready answers say only what is true now', () => {
   const say = (topic, changes, orders) => readyAnswer(topic, { settings: { ...settings, ...changes }, orders, now: 60 * 60000 });
   assert.match(say('delivery'), /bepul/);
   assert.match(say('delivery', { deliveryPaid: true }), /1 km uchun 6 000 so'm/);
-  assert.equal(say('delivery', { deliveryPaid: true, lat: null }), null);
+  assert.match(say('delivery', { deliveryPaid: true, lat: null }), /kassir narxini qo'shib/);
+  assert.match(say('delivery', { deliveryPaid: true, cashierPrices: true }), /kassir narxini qo'shib/);
   assert.doesNotMatch(say('payment'), /kartaga/);
   assert.match(say('payment', { cardNumber: '1' }), /kartaga/);
   assert.equal(say('hours'), null);
@@ -159,12 +173,13 @@ test('a receipt goes to the newest unpaid transfer without one', async () => {
 });
 
 test('delivery costs 6 000 a km from the restaurant', () => {
-  const settings = { deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: 40.78, lon: 72.34 };
+  const settings = { deliveryPaid: true, deliveryPerKm: 6000, lat: 40.78, lon: 72.34 };
   const north = (km) => ({ lat: 40.78 + km / 111.195, lon: 72.34 });
   assert.deepEqual(quoteDelivery(settings, north(3)), { km: 3, fee: 18000 });
   assert.deepEqual(quoteDelivery(settings, north(3.42)), { km: 3.4, fee: 20400 });
   assert.deepEqual(quoteDelivery(settings, north(0.3)), { km: 0.3, fee: 6000 });
-  assert.throws(() => quoteDelivery(settings, north(21)), /uzoq/);
+  assert.deepEqual(quoteDelivery(settings, north(60)), { km: 60, fee: 360000 }); // No place is too far.
+  assert.deepEqual(quoteDelivery({ ...settings, cashierPrices: true }, north(3)), { km: 3, fee: 0 });
   assert.deepEqual(quoteDelivery(settings, null), { km: null, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, north(3)), { km: 3, fee: 0 });
   assert.deepEqual(quoteDelivery({ ...settings, deliveryPaid: false }, null), { km: null, fee: 0 });
@@ -195,6 +210,11 @@ test('a typed address is found among the saved streets', async () => {
   assert.equal(find('Navo').streets.length, 2);
   assert.equal(find('Ali 5').place, null);
   assert.deepEqual(find('Bobur 10'), { place: null, streets: [], house: '' });
+  // Another town's street of the same name is not ours.
+  for (const text of ["Namangan, Navoiy ko'chasi 5", 'г. Наманган, Навои 5', 'Navoiy 5, Toshkent', "Farg'ona shahri Navoiy 5"]) {
+    assert.deepEqual(find(text), { place: null, streets: [], house: '' }, text);
+  }
+  assert.ok(find("Navoiy 5, Toshkent ko'chasi yonida").place);
   for (const text of ['Amir Temur 5', '5', '', '12 mikrorayon 4']) assert.equal(find(text).place, null, text);
 });
 

@@ -73,6 +73,10 @@ model Order {
   minutes     Int?
   acceptedAt  DateTime?
   deliveryFee Int           @default(0)
+  /// Staff still have to write the price of delivery. Until then the order can't be accepted or paid.
+  feePending  Boolean       @default(false)
+  /// Who wrote it: "Admin" or a cashier's name.
+  feeBy       String?
   payment     PaymentMethod @default(naqd)
   paidAt      DateTime?
   paymentId   String? // Needed by Payme or Click to refund.
@@ -87,7 +91,9 @@ model Settings {
   id           Int     @id @default(1)
   deliveryPaid Boolean @default(true)
   deliveryPerKm Int    @default(6000)
-  /// Orders from farther away are refused.
+  /// Staff write the price of delivery for each order; otherwise it is counted by distance.
+  cashierPrices Boolean @default(true)
+  /// Unused since orders from any distance are taken.
   deliveryMaxKm Int    @default(20)
   /// Unused since the price depends on the distance.
   deliveryFee  Int     @default(0)

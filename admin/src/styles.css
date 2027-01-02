@@ -43,6 +43,8 @@ td img { display: block; width: 52px; height: 52px; border-radius: 10px; object-
 .state.yetkazildi { background: #e0f5e8; color: #14663a; }
 .back { padding: 0; border: 0; background: none; font-size: 13px; text-decoration: underline; color: var(--muted); }
 .times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 190px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.fee { display: grid; gap: 6px; width: 190px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.fee input { width: 100%; margin-top: 4px; }
 .times span { grid-column: 1 / -1; }
 .times button { padding: 7px 6px; font-size: 13px; white-space: nowrap; color: var(--ink); }
 summary { margin: 4px 0 8px; font-size: 13px; cursor: pointer; text-decoration: underline; }

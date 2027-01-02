@@ -6,14 +6,14 @@ import {
 import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { feeMissing, Settings } from '../models/Settings.js';
+import { Settings } from '../models/Settings.js';
 import { SiteCode, SiteTry } from '../models/SiteLogin.js';
 import { SitePhoto } from '../models/SitePhoto.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
 import { isPaymentLink } from '../utils/payments.js';
 import { isRoughPlace } from '../utils/places.js';
 import { socialLink } from '../utils/social.js';
-import { acceptOrder, moveOrder } from './deliveryController.js';
+import { acceptOrder, moveOrder, priceDelivery } from './deliveryController.js';
 import { setTransferred } from './receiptController.js';
 import { ADMIN } from './staffController.js';
 
@@ -92,16 +92,21 @@ export async function listOrders(req, res) {
   res.json(orders.map((order) => {
     const point = pointOf(order.location);
     const km = point && settings.lat !== null ? distanceKm(settings, point) : null;
-    // Older orders may be from when delivery was free.
-    return { ...order, km, isRough: isRoughPlace(order.location), feeMissing: order.status !== 'yetkazildi' && feeMissing(order, settings) };
+    return { ...order, km, isRough: isRoughPlace(order.location) };
   }));
 }
 
 export async function updateOrder(req, res) {
-  const { status, from, paid, minutes, again } = req.body ?? {};
+  const { status, from, paid, minutes, again, fee, was = null } = req.body ?? {};
   const id = parseId(req.params.id);
   if (typeof paid === 'boolean') {
     await setTransferred(id, paid);
+    return res.json({ ok: true });
+  }
+  if (fee !== undefined) {
+    if (!await priceDelivery(id, fee, was, req.cashier?.name ?? 'Admin')) {
+      throw new BadRequest("Yetkazish narxi o'zgarmadi: uni boshqa xodim yozgan yoki zakaz to'langan. Qaytadan qarang.");
+    }
     return res.json({ ok: true });
   }
   const done = minutes === undefined
@@ -112,7 +117,7 @@ export async function updateOrder(req, res) {
 }
 
 export function parseSettings(body) {
-  const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon, cardNumber, cardHolder } = body ?? {};
+  const { deliveryPaid, deliveryPerKm, cashierPrices, lat, lon, cardNumber, cardHolder } = body ?? {};
   const settings = {};
   for (const key of ['hours', 'address', 'phone']) {
     if (typeof body?.[key] === 'string') settings[key] = body[key].trim().slice(0, 200);
@@ -122,12 +127,7 @@ export function parseSettings(body) {
     settings.deliveryPerKm = parsePrice(deliveryPerKm, '1 km narxi');
     if (!settings.deliveryPerKm) throw new BadRequest("1 km narxini yozing. Bepul qilish uchun tugmani o'chiring.");
   }
-  if (deliveryMaxKm !== undefined) {
-    if (!Number.isInteger(deliveryMaxKm) || deliveryMaxKm < 1 || deliveryMaxKm > 500) {
-      throw new BadRequest("Eng uzoq masofa 1 dan 500 km gacha bo'lsin.");
-    }
-    settings.deliveryMaxKm = deliveryMaxKm;
-  }
+  if (cashierPrices !== undefined) settings.cashierPrices = cashierPrices === true;
   if (lat !== undefined || lon !== undefined) {
     const valid = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
     if (!valid) throw new BadRequest("Joylashuv noto'g'ri.");

@@ -135,12 +135,19 @@ function pointIn({ houses, points, isOne }, house) {
   return { point: near?.point ?? middleOf(points), exact: false };
 }
 
+// Addresses are known for Andijan alone. Another town has streets of the same names: "Namangan, Navoiy 5".
+const OTHER_TOWN = new RegExp(`(?<!\\b(ul|ulisa|street)\\W+)\\b(${[
+  'namangan', 'f[ae]rg[ao]na', 't[ao]shkent', 'samar[qk]and', 'bu[xh][ao]r[ao]', '[qk]o[qk][ao]nd?', 'margi?l[ao]n', 'jizz?ax', 'sirdaryo', 'guliston',
+  'qarshi', 'termiz', 'urgench', 'xiva', 'nukus', 'asaka', 'sh[ao]hrixon', 'xon[ao]bod', 'marhamat', 'qorasuv', 'paxtaobod', 'chust', 'pop',
+].join('|')})(?!\\w*\\W+(k[ou]ch|ul|street|tor|shoh|prosp))\\w*`);
+
 /**
  * Finds a typed address: { place, streets, house }.
  * place is { lat, lon, name, exact } or null; with exact false it is near the house, not at it.
  * streets are the names to choose from when it isn't clear which one is meant; house is the rest of the address.
  */
 export function findPlace(text, streets = STREETS) {
+  if (OTHER_TOWN.test(latin(text))) return { place: null, streets: [], house: '' };
   const typed = tokensAt(text).filter(({ word }) => !GENERAL.test(word)).map((token) => ({ ...token, fold: fold(token.word) }));
   const fits = streets.map((street) => fit(street, typed)).filter(Boolean)
     .sort((a, b) => b.size - a.size || a.rest - b.rest || b.street.points.length - a.street.points.length);

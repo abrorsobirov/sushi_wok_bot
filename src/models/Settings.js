@@ -1,7 +1,7 @@
 import { prisma } from '../database/connection.js';
 
 const DEFAULTS = {
-  deliveryPaid: true, deliveryPerKm: 6000, deliveryMaxKm: 20, lat: null, lon: null, cardNumber: '', cardHolder: '',
+  deliveryPaid: true, deliveryPerKm: 6000, cashierPrices: true, lat: null, lon: null, cardNumber: '', cardHolder: '',
   paymeLink: '', clickLink: '',
   hours: '', address: '', phone: '', instagram: '', telegram: '',
   halal: false, foundedYear: 0, founder: '', servedCount: 0, deliveredCount: 0, googleRating: 0, googleCount: 0, googleFive: 0, reviews: '', adminChatId: null,
@@ -14,13 +14,10 @@ export const Settings = {
 };
 
 /**
- * How delivery is paid right now: free ("bepul"), by distance ("km"), or told by the cashier ("kassir"),
- * because a distance can't be measured until the admin sets the restaurant's place.
+ * How delivery is paid right now: free ("bepul"), by distance ("km"), or priced by the cashier ("kassir"),
+ * as the admin chose or because a distance can't be measured until the restaurant's place is set.
  */
-export function deliveryType({ deliveryPaid, lat }) {
+export function deliveryType({ deliveryPaid, cashierPrices, lat }) {
   if (!deliveryPaid) return 'bepul';
-  return lat === null ? 'kassir' : 'km';
+  return cashierPrices || lat === null ? 'kassir' : 'km';
 }
-
-/** Delivery is paid, but this order's distance wasn't known, so the cashier has to tell the price. */
-export const feeMissing = (order, settings) => settings.deliveryPaid && !order.deliveryFee;

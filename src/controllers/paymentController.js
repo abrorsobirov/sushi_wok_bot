@@ -33,6 +33,7 @@ export async function payOrder(req, res) {
     throw new BadRequest('Buyurtma topilmadi.');
   }
   if (order.paidAt) throw new BadRequest("Bu buyurtma to'langan.");
+  if (order.feePending) throw new BadRequest("Kassir hali yetkazish narxini qo'shmadi.");
   if (!config.paymentTokens[order.payment]) throw new BadRequest("Onlayn to'lov hozir ishlamayapti.");
   res.json({ invoiceUrl: await invoiceLink(order, order.user.language) });
 }
@@ -41,7 +42,7 @@ export async function payOrder(req, res) {
 export function paymentProblem(order, { currency, total_amount: amount }) {
   if (!order) return 'Buyurtma topilmadi.';
   if (order.paidAt) return "Bu buyurtma to'langan.";
-  if (currency !== 'UZS' || amount !== tiyin(order.total)) return "Summa o'zgargan. Qayta buyurtma bering.";
+  if (order.feePending || currency !== 'UZS' || amount !== tiyin(order.total)) return "Summa o'zgargan. Qayta buyurtma bering.";
   return null;
 }
 

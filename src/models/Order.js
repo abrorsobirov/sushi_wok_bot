@@ -22,8 +22,19 @@ export const Order = {
   /** Staff saw (or didn't see) the money arrive. What Telegram took itself has a paymentId and stays paid. Resolves to false if nothing changed. */
   setTransferred: async (id, paid) => {
     const { count } = await prisma.order.updateMany({
-      where: { id, payment: { not: 'naqd' }, paymentId: null, paidAt: paid ? null : { not: null } },
+      where: { id, payment: { not: 'naqd' }, feePending: false, paymentId: null, paidAt: paid ? null : { not: null } },
       data: { paidAt: paid ? new Date() : null },
+    });
+    return count === 1;
+  },
+  /** The price of delivery, `was` being the one before or null. Resolves to false if it has changed since or the order is paid or delivered. */
+  setFee: async (id, fee, was, by) => {
+    const { count } = await prisma.order.updateMany({
+      where: {
+        id, paidAt: null, status: { not: 'yetkazildi' },
+        ...(was === null ? { feePending: true } : { feePending: false, deliveryFee: was }),
+      },
+      data: { deliveryFee: fee, total: { increment: fee - (was ?? 0) }, feePending: false, feeBy: by },
     });
     return count === 1;
   },
@@ -40,7 +51,7 @@ export const Order = {
       where: {
         status: 'kutilmoqda', createdAt: { gt: new Date(Date.now() - 24 * 3600 * 1000) },
         // Orders that are paid through Telegram count once they are paid.
-        OR: [{ payment: { notIn: Object.keys(config.paymentTokens) } }, { paidAt: { not: null } }],
+        OR: [{ payment: { notIn: Object.keys(config.paymentTokens) } }, { paidAt: { not: null } }, { feePending: true }],
       },
       include: { user: true },
       orderBy: { id: 'asc' },
@@ -49,7 +60,7 @@ export const Order = {
   /** From waiting to accepted. Resolves to false if it was in another state. */
   accept: async (id, minutes) => {
     const { count } = await prisma.order.updateMany({
-      where: { id, status: 'kutilmoqda' },
+      where: { id, status: 'kutilmoqda', feePending: false },
       data: { status: 'tasdiqlandi', minutes, acceptedAt: new Date() },
     });
     return count === 1;

@@ -4,6 +4,8 @@ import { bot } from '../core/bot.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { t } from '../utils/i18n.js';
 import { Order } from '../models/Order.js';
+import { Settings } from '../models/Settings.js';
+import { tellTotal } from './botController.js';
 
 /** Delivery times in minutes that staff may promise. */
 export const TIMES = [30, 40, 60, 90];
@@ -25,8 +27,26 @@ export function timeText(minutes, language = 'uz') {
   return minutes === 90 ? t(language, '1,5 soat') : t(language, '{n} daqiqa', { n: minutes });
 }
 
+/** Usual prices of delivery. Any other is written by hand. */
+const FEES = [5000, 10000, 15000, 20000, 25000, 30000];
+const MAX_FEE = 5_000_000;
+const thousands = (number) => String(number).replace(/\B(?=(\d{3})+$)/g, ' ');
+
+/** Buttons to choose the price of delivery. Each says what the price was, so that two people can't undo each other. */
+function feeButtons({ id, feePending, deliveryFee }) {
+  const keyboard = new InlineKeyboard();
+  const was = feePending ? 'yoq' : deliveryFee;
+  FEES.forEach((fee, i) => {
+    keyboard.text(`🛵 ${thousands(fee)}`, `fee:${id}:${fee}:${was}`);
+    if (i % 3 === 2) keyboard.row();
+  });
+  return keyboard.text('Bepul', `fee:${id}:0:${was}`).row();
+}
+
 /** What staff can do next with an order, as buttons under its message in the bot. */
-export function orderButtons({ id, status }) {
+export function orderButtons(order, isPricing = order.feePending) {
+  const { id, status } = order;
+  if (isPricing) return feeButtons(order).url('Admin Panel', `${config.miniAppUrl}/admin`);
   const keyboard = new InlineKeyboard();
   const at = stageIndex(status);
   if (at === 0) {
@@ -34,6 +54,7 @@ export function orderButtons({ id, status }) {
       keyboard.text(`✅ ${timeText(minutes)}`, `ok:${id}:${minutes}`);
       if (i % 2) keyboard.row();
     });
+    if (order.feeBy && !order.paidAt) keyboard.text("✏️ Yetkazish narxini o'zgartirish", `fee:${id}:edit`).row();
   } else {
     const next = STAGES[at + 1];
     if (next) keyboard.text(next.button, `st:${id}:${status}:${next.status}`).row();
@@ -54,6 +75,23 @@ async function tellCustomer(id, text, minutes) {
   } catch (error) {
     console.error('Mijozga xabar yuborilmadi:', error.message);
   }
+}
+
+/**
+ * Adds the price of delivery to an order and tells the customer the whole sum. `was` is the price before, null if none.
+ * Resolves to false if someone else has changed it since, or the order is paid or delivered.
+ */
+export async function priceDelivery(id, fee, was, by) {
+  if (!Number.isInteger(fee) || fee < 0 || fee > MAX_FEE || (fee > 0 && fee < 1000)) {
+    throw new BadRequest("Yetkazish narxini to'liq yozing, masalan 15000. Bepul bo'lsa: 0.");
+  }
+  if (was !== null && !Number.isInteger(was)) throw new BadRequest("Noto'g'ri narx.");
+  if (!await Order.setFee(id, fee, was, by)) return false;
+  if (fee !== was) {
+    const [order, settings] = await Promise.all([Order.byId(id), Settings.get()]);
+    await tellTotal(order, settings);
+  }
+  return true;
 }
 
 /**

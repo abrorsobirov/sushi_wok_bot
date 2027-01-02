@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, money } from './api.js';
 
-const EMPTY = { name: '', size: '', category: '', description: '', imageUrl: '', oldPrice: '', newPrice: '' };
+const EMPTY = { name: '', size: '', category: '', description: '', nameRu: '', nameEn: '', descriptionRu: '', descriptionEn: '', imageUrl: '', oldPrice: '', newPrice: '' };
 
 function ProductForm({ product, categories, onClose, onSaved }) {
   const [form, setForm] = useState({ ...product, oldPrice: product.oldPrice ?? '' });
@@ -38,7 +38,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
     <dialog ref={dialog} onClose={onClose}>
       <form onSubmit={save}>
         <h2>{product.id ? 'Mahsulotni tahrirlash' : "Yangi mahsulot"}</h2>
-        <label>Nomi<input required maxLength={80} {...field('name')} /></label>
+        <label>Nomi, o'zbekcha<input required maxLength={80} {...field('name')} /></label>
         <label>
           O'lchami (ixtiyoriy, masalan 38 sm yoki 8 dona)
           <input maxLength={20} {...field('size')} />
@@ -49,9 +49,16 @@ function ProductForm({ product, categories, onClose, onSaved }) {
           <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         </label>
         <label>
-          Tarkibi (ixtiyoriy, vergul bilan ajrating)
+          Tarkibi, o'zbekcha (ixtiyoriy, vergul bilan ajrating)
           <textarea rows={3} maxLength={500} {...field('description')} />
         </label>
+        <div className="row">
+          <label>Nomi, ruscha<input maxLength={80} {...field('nameRu')} /></label>
+          <label>Nomi, inglizcha<input maxLength={80} {...field('nameEn')} /></label>
+        </div>
+        <label>Tarkibi, ruscha<textarea rows={2} maxLength={500} {...field('descriptionRu')} /></label>
+        <label>Tarkibi, inglizcha<textarea rows={2} maxLength={500} {...field('descriptionEn')} /></label>
+        <p className="muted">Tarjima bo'sh qolsa, mijozga o'zbekchasi ko'rinadi.</p>
         <label>Rasm manzili (https://…)<input required maxLength={1000} {...field('imageUrl')} /></label>
         <div className="row">
           <label>Yangi narx<input required type="number" min="0" step="1" {...field('newPrice')} /></label>

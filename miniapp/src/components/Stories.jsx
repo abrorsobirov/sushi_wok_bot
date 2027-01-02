@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { money } from '../api.js';
+import { t } from '../i18n.js';
 import Icon from './Icon.jsx';
 
 const STORY_MS = 5000;
@@ -34,13 +35,13 @@ export default function Stories({ dishes, onOpen }) {
               <i key={p.key} className={i < index ? 'done' : i === index ? 'now' : ''} />
             ))}
           </div>
-          <button className="close" aria-label="Yopish" onClick={() => setIndex(null)}><Icon name="close" /></button>
+          <button className="close" aria-label={t('Yopish')} onClick={() => setIndex(null)}><Icon name="close" /></button>
           <button
-            className="story-side left" aria-label="Oldingi"
+            className="story-side left" aria-label={t('Oldingi')}
             onClick={() => setIndex(Math.max(0, index - 1))}
           />
           <button
-            className="story-side right" aria-label="Keyingi"
+            className="story-side right" aria-label={t('Keyingi')}
             onClick={() => setIndex(index + 1 < dishes.length ? index + 1 : null)}
           />
           <img src={story.imageUrl} alt="" />
@@ -53,7 +54,7 @@ export default function Stories({ dishes, onOpen }) {
               onOpen(story);
             }}
           >
-            Batafsil
+            {t('Batafsil')}
           </button>
         </div>
       )}

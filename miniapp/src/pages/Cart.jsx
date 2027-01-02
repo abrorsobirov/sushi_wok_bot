@@ -1,50 +1,99 @@
-import { useState } from 'react';
-import { api, money, PAYMENTS } from '../api.js';
+import { useEffect, useRef, useState } from 'react';
+import { api, money, paymentName } from '../api.js';
 import {
   askLocation, askPhone, canAskLocation, canAskPhone, canPayOnline, openInvoice, telegram,
 } from '../telegram.js';
+import { t } from '../i18n.js';
 import Picker from '../components/Picker.jsx';
+
+const TYPING_MS = 400;
+const distance = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
 export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone }) {
   const [phone, setPhone] = useState(data.me.phone ?? '');
   const [address, setAddress] = useState('');
-  const [point, setPoint] = useState(null);
+  const [comment, setComment] = useState('');
+  // Where the order goes: null, { searching }, { found, lat, lon, km, fee, … } or { error }.
+  const [place, setPlace] = useState(null);
+  const lookup = useRef(0);
+  const addressInput = useRef(null);
   const [payment, setPayment] = useState('naqd');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
 
   const lines = data.products.filter((p) => cart[p.id]).map((p) => ({ ...p, qty: cart[p.id] }));
   const upsell = data.products.find((p) => p.id === data.upsellId);
-  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, data.deliveryFee);
+  const byDistance = data.delivery.type === 'km';
+  const total = lines.reduce((sum, p) => sum + p.newPrice * p.qty, place?.fee ?? 0);
   const methods = ['naqd', ...(data.card ? ['karta'] : []), ...(canPayOnline ? data.payments : [])];
   const online = data.payments.includes(payment);
+
+  const locate = async (where) => {
+    const mine = ++lookup.current;
+    setPlace({ searching: true });
+    let found;
+    try {
+      found = await api('/delivery', where);
+    } catch (e) {
+      found = { error: e.message };
+    }
+    // The customer may have typed on since.
+    if (mine === lookup.current) setPlace({ ...found, isMine: Boolean(where.lat) });
+  };
+  const isMine = place?.isMine ?? false;
+  const measured = byDistance && !isMine;
+  useEffect(() => {
+    if (!measured) return undefined;
+    lookup.current += 1;
+    const text = address.trim();
+    if (text.length < 4) {
+      setPlace(null);
+      return undefined;
+    }
+    setPlace({ searching: true });
+    const timer = setTimeout(() => locate({ text }), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [address, measured]);
 
   if (!lines.length) {
     return (
       <div className="center">
-        <p>Savatcha bo'sh.</p>
-        <button className="button" onClick={onBrowse}>Menyuni ko'rish</button>
+        <p>{t("Savatcha bo'sh.")}</p>
+        <button className="button" onClick={onBrowse}>{t("Menyuni ko'rish")}</button>
       </div>
     );
   }
 
+  const deliveryText = () => {
+    if (data.delivery.type === 'bepul') return t('Bepul');
+    if (!byDistance) return t('Narxini kassir aytadi');
+    if (place?.searching) return '…';
+    if (place?.found) return money(place.fee);
+    return place ? t('Narxini kassir aytadi') : t('Manzilni yozing');
+  };
   const fillPhone = async () => {
     const number = await askPhone();
     if (number) setPhone(number.startsWith('+') ? number : `+${number}`);
   };
   const fillLocation = async () => {
     const found = await askLocation();
-    setPoint(found);
-    setError(found ? '' : "Joylashuvni olib bo'lmadi. Manzilni yozing.");
+    if (found) await locate(found);
+    else setError(t("Joylashuvni olib bo'lmadi. Manzilni yozing."));
+  };
+
+  const chooseStreet = (name) => {
+    setAddress(`${name} ${place.house}`);
+    addressInput.current.focus();
   };
 
   const submit = async (event) => {
     event.preventDefault();
+    if (place?.searching) return; // The total is about to change.
     setSending(true);
     setError('');
     try {
       const items = lines.map((p) => ({ id: p.id, qty: p.qty }));
-      const order = await api('/orders', { items, phone, address, payment, total, ...point });
+      const order = await api('/orders', { items, phone, address, comment, payment, total, ...(isMine && { lat: place.lat, lon: place.lon }) });
       if (order.invoiceUrl) await openInvoice(order.invoiceUrl);
       onDone(phone);
       // A transfer needs the card number, which the next page shows.
@@ -57,7 +106,7 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
 
   return (
     <form onSubmit={submit}>
-      <h1>Savatcha</h1>
+      <h1>{t('Savatcha')}</h1>
       {lines.map((p) => (
         <div className="line" key={p.id}>
           <img src={p.imageUrl} alt="" />
@@ -72,7 +121,9 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       {upsell && (
         <label className="upsell">
           <span>
-            Bunga qo'shimcha ravishda {upsell.name}ni atigi {money(upsell.newPrice)}ga qo'shasizmi?
+            {t("Bunga qo'shimcha ravishda {name}ni atigi {sum}ga qo'shasizmi?", {
+              name: upsell.name, sum: money(upsell.newPrice),
+            })}
           </span>
           <input
             type="checkbox"
@@ -84,58 +135,101 @@ export default function Cart({ data, cart, onChange, onBrowse, onReload, onDone 
       )}
 
       <label className="field">
-        Telefon raqami
+        {t('Telefon raqami')}
         <input
           type="tel" autoComplete="tel" required placeholder="+998901234567"
           value={phone} onChange={(e) => setPhone(e.target.value)}
         />
       </label>
+      <p className="hint">{t("Kuryer shu raqamga qo'ng'iroq qiladi. Uyingizga buyurtma bersangiz, uydagilarning raqamini yozing.")}</p>
       {canAskPhone && (
-        <button type="button" className="link" onClick={fillPhone}>📱 Raqamni Telegramdan olish</button>
+        <button type="button" className="link" onClick={fillPhone}>📱 {t('Raqamni Telegramdan olish')}</button>
       )}
       <label className="field">
-        Manzil
+        {t('Manzil')}
         <input
-          type="text" autoComplete="street-address" maxLength={300} required={!point}
-          placeholder="Ko'cha, uy, xonadon"
+          ref={addressInput} type="text" autoComplete="street-address" maxLength={300} required
+          placeholder={t("Masalan: Navoiy ko'chasi 5, 12-xonadon")}
           value={address} onChange={(e) => setAddress(e.target.value)}
         />
       </label>
-      {canAskLocation && (
+      <div role="status">
+        {place?.searching && <p className="hint">{t('Manzilni qidiryapmiz…')}</p>}
+        {place?.found && (
+          <p className="hint">
+            {place.exact ? '✅' : '≈'} {isMine ? t('Joylashuvingiz olindi') : place.name}
+            {place.km !== null && `: ${t('{km} km', { km: distance.format(place.km) })}`}
+            {!place.exact && <small>{t("Bu uy xaritada yo'q, shuning uchun masofa va narx ko'chasi bo'yicha, taxminiy.")}</small>}
+            {!isMine && <small translate="no">© OpenStreetMap contributors</small>}
+          </p>
+        )}
+        {place?.streets?.length > 0 && (
+          <>
+            <p className="hint">{place.house ? t("Qaysi ko'cha? Keraklisini tanlang.") : t("Ko'changizni tanlang va uy raqamini yozing.")}</p>
+            <div className="streets" translate="no">
+              {place.streets.map((name) => (
+                <button type="button" key={name} onClick={() => chooseStreet(name)}>{name}</button>
+              ))}
+            </div>
+          </>
+        )}
+        {place?.streets?.length === 0 && (
+          <p className="hint">
+            {t("Bu uyni aniq topa olmadik. Ko'cha va uy raqamini tekshiring. Shunday qoldirsangiz, yetkazish narxini kassir aytadi.")}
+          </p>
+        )}
+        {place?.error && <p className="error">{place.error}</p>}
+      </div>
+      {isMine && (
+        <button type="button" className="link" onClick={() => setPlace(null)}>{t("Yozilgan manzil bo'yicha hisoblash")}</button>
+      )}
+      {canAskLocation && !isMine && (
         <button type="button" className="link" onClick={fillLocation}>
-          {point ? '✅ Joylashuv olindi' : '📍 Joylashuvni yuborish'}
+          📍 {t('Men shu yerdaman, joylashuvimni yuborish')}
         </button>
       )}
 
+      <label className="field">
+        {t('Kassirga izoh (ixtiyoriy)')}
+        <textarea
+          rows={3} maxLength={300} placeholder={t("Masalan: achchiq bo'lmasin, eshik kodi 25")}
+          value={comment} onChange={(e) => setComment(e.target.value)}
+        />
+      </label>
+
       {methods.length > 1 && (
         <fieldset className="pay">
-          <legend>To'lov turi</legend>
+          <legend>{t("To'lov turi")}</legend>
           {methods.map((id) => (
             <label key={id}>
               <input
                 type="radio" name="payment" value={id}
                 checked={payment === id} onChange={() => setPayment(id)}
               />
-              {PAYMENTS[id]}
+              {paymentName(id)}
             </label>
           ))}
         </fieldset>
       )}
       {payment === 'karta' && (
-        <p className="hint">Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.</p>
+        <p className="hint">{t('Karta raqami buyurtmani tasdiqlaganingizdan keyin chiqadi.')}</p>
       )}
 
       <p className="total delivery">
-        Yetkazib berish <b>{data.deliveryFee ? money(data.deliveryFee) : 'Bepul'}</b>
+        {t('Yetkazib berish')} <b>{deliveryText()}</b>
       </p>
-      <p className="total">Jami <b>{money(total)}</b></p>
+      {byDistance && (
+        <p className="hint">{t('1 km uchun {sum}', { sum: money(data.delivery.perKm) })}</p>
+      )}
+      <p className="total">{t('Jami')} <b>{money(total)}</b></p>
       {error && (
         <p className="error" role="alert">
-          {error} <button type="button" className="link" onClick={onReload}>Menyuni yangilash</button>
+          {error} <button type="button" className="link" onClick={onReload}>{t('Menyuni yangilash')}</button>
         </p>
       )}
-      <button className="button wide" disabled={sending}>
-        {sending ? 'Yuborilmoqda…' : online ? `${PAYMENTS[payment]} orqali to'lash` : 'Buyurtmani tasdiqlash'}
+      <button className="button wide" disabled={sending || Boolean(place?.searching || place?.error)}>
+        {sending && t('Yuborilmoqda…')}
+        {!sending && (online ? t("{name} orqali to'lash", { name: paymentName(payment) }) : t('Buyurtmani tasdiqlash'))}
       </button>
     </form>
   );

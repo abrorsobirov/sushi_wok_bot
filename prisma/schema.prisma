@@ -8,6 +8,9 @@ datasource db {
 
 enum OrderStatus {
   kutilmoqda
+  tasdiqlandi /// Accepted and being prepared.
+  kuryer /// Ready, waiting for the courier.
+  yolda
   yetkazildi
 }
 
@@ -18,11 +21,19 @@ enum PaymentMethod {
   karta
 }
 
+enum Language {
+  ru
+  uz
+  en
+}
+
 model User {
   id         Int      @id @default(autoincrement())
   telegramId BigInt   @unique
   name       String
   phone      String?
+  /// What the app and the bot speak to this customer.
+  language   Language @default(ru)
   createdAt  DateTime @default(now())
   orders     Order[]
 }
@@ -34,6 +45,11 @@ model Product {
   /// Such as "38 sm" or "8 dona". Products with the same name and category are sizes of one dish.
   size        String @default("")
   description String
+  /// The columns above hold Uzbek. An empty translation falls back to them.
+  nameRu        String @default("")
+  nameEn        String @default("")
+  descriptionRu String @default("")
+  descriptionEn String @default("")
   oldPrice    Int?
   newPrice    Int
   category    String
@@ -46,13 +62,20 @@ model Order {
   items     Json
   total     Int // Includes deliveryFee.
   location  String
+  /// What the customer wants the cashier to know.
+  comment   String      @default("")
   status    OrderStatus @default(kutilmoqda)
   createdAt DateTime    @default(now())
 
+  /// Delivery time promised when staff accepted the order.
+  minutes     Int?
+  acceptedAt  DateTime?
   deliveryFee Int           @default(0)
   payment     PaymentMethod @default(naqd)
   paidAt      DateTime?
   paymentId   String? // Needed by Payme or Click to refund.
+  /// Telegram's id of the picture or PDF a customer sent after a card transfer.
+  receiptId   String?
 
   @@index([userId])
 }
@@ -60,13 +83,31 @@ model Order {
 /// One row, id 1.
 model Settings {
   id           Int     @id @default(1)
-  deliveryPaid Boolean @default(false)
+  deliveryPaid Boolean @default(true)
+  deliveryPerKm Int    @default(6000)
+  /// Orders from farther away are refused.
+  deliveryMaxKm Int    @default(20)
+  /// Unused since the price depends on the distance.
   deliveryFee  Int     @default(0)
   lat          Float?
   lon          Float?
   /// Customers may transfer money to this card. Empty: not offered.
   cardNumber   String  @default("")
   cardHolder   String  @default("")
-  /// Empty: the cashier can't sign in.
+  /// Ready answers in the bot. Empty: the question goes to the staff.
+  hours        String  @default("")
+  address      String  @default("")
+  phone        String  @default("")
+  /// The admin's own Telegram chat, where new orders are sent.
+  adminChatId  BigInt?
+  /// Unused since cashiers have their own table.
   cashierHash  String  @default("")
+}
+
+model Cashier {
+  id           Int     @id @default(autoincrement())
+  name         String
+  passwordHash String
+  /// Their Telegram chat, where new orders are sent.
+  chatId       BigInt?
 }

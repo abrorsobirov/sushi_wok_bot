@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { sectionId, toSections } from '../api.js';
-import { Dish, DishList, sharePhoto } from '../components/Dish.jsx';
+import { t } from '../i18n.js';
+import { Dish, DishList, isDrinks } from '../components/Dish.jsx';
 
-const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '');
+const plain = (text) => text.toLowerCase().replace(/['‘’ʻʼ`]/g, '').replace(/ё/g, 'е');
+
+// Dishes with several sizes make tall cards: together in a row they leave no empty cards beside them.
+const tallFirst = (items) => [...items].sort((a, b) => (b.options.length > 1) - (a.options.length > 1));
 
 export default function Catalog({ dishes, cart, onOpen, onAdd }) {
   const [query, setQuery] = useState('');
@@ -11,7 +15,7 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
 
   const wanted = plain(query.trim());
   const found = wanted
-    ? dishes.filter((d) => plain(`${d.name} ${d.category} ${d.description}`).includes(wanted))
+    ? dishes.filter((d) => plain(d.words).includes(wanted))
     : dishes;
   const sections = toSections(found);
   const names = sections.map(([name]) => name).join('|');
@@ -36,9 +40,9 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
 
   return (
     <div className="catalog">
-      <h1>Menyu</h1>
+      <h1>{t('Menyu')}</h1>
       <input
-        type="search" className="search" placeholder="Taom yoki masalliq qidirish" aria-label="Qidirish"
+        type="search" className="search" placeholder={t('Taom yoki masalliq qidirish')} aria-label={t('Qidirish')}
         value={query} onChange={(e) => setQuery(e.target.value)}
       />
       <div className="chips" ref={chips}>
@@ -47,21 +51,21 @@ export default function Catalog({ dishes, cart, onOpen, onAdd }) {
             key={name} className={sectionId(name) === current ? 'on' : ''}
             onClick={() => document.getElementById(sectionId(name)).scrollIntoView()}
           >
-            {name}
+            {t(name)}
           </button>
         ))}
       </div>
       {!sections.length && (
-        <p className="empty">{wanted ? "Bunday taom topilmadi. Boshqa so'z yozib ko'ring." : "Menyu hozircha bo'sh."}</p>
+        <p className="empty">{wanted ? t("Bunday taom topilmadi. Boshqa so'z yozib ko'ring.") : t("Menyu hozircha bo'sh.")}</p>
       )}
       {sections.map(([name, items]) => (
         <section className="section" key={name} id={sectionId(name)}>
-          <h2>{name}</h2>
-          {sharePhoto(items) ? (
+          <h2>{t(name)}</h2>
+          {isDrinks(name) ? (
             <DishList dishes={items} cart={cart} onAdd={onAdd} />
           ) : (
             <div className="grid">
-              {items.map((d) => <Dish key={d.key} dish={d} cart={cart} onOpen={onOpen} onAdd={onAdd} />)}
+              {tallFirst(items).map((d) => <Dish key={d.key} dish={d} cart={cart} onOpen={onOpen} onAdd={onAdd} />)}
             </div>
           )}
         </section>

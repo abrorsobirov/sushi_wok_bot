@@ -2,14 +2,27 @@ import config from '../config/default.js';
 import { BadRequest } from '../middlewares/auth.middleware.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { deliveryFee, Settings } from '../models/Settings.js';
+import { deliveryType, Settings } from '../models/Settings.js';
 import { User } from '../models/User.js';
-import { confirmOrder } from './botController.js';
+import { distanceKm, pointOf } from '../utils/distance.js';
+import { findPlace } from '../utils/places.js';
+import { LANGUAGES, sizeIn } from '../utils/i18n.js';
+import { changeLanguage, confirmOrder } from './botController.js';
 import { invoiceLink } from './paymentController.js';
+import { notifyStaff } from './staffController.js';
 
 export async function getMe(req, res) {
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name });
-  res.json({ name: user.name, phone: user.phone });
+  res.json({ name: user.name, phone: user.phone, language: user.language });
+}
+
+export async function setLanguage(req, res) {
+  const { language } = req.body ?? {};
+  if (!LANGUAGES.includes(language)) throw new BadRequest("Noto'g'ri til.");
+  // The choice may be the first thing a new customer does.
+  await User.save(req.telegramUser.id, { name: req.telegramUser.name });
+  await changeLanguage(req.telegramUser.id, language);
+  res.json({ ok: true });
 }
 
 export async function getProducts(req, res) {
@@ -18,7 +31,11 @@ export async function getProducts(req, res) {
   res.json({
     products,
     upsellId: upsell?.id ?? null,
-    deliveryFee: deliveryFee(settings),
+    delivery: {
+      type: deliveryType(settings),
+      perKm: settings.deliveryPerKm,
+      restaurant: settings.lat === null ? null : { lat: settings.lat, lon: settings.lon },
+    },
     payments: Object.keys(config.paymentTokens),
     card: settings.cardNumber
       ? { number: settings.cardNumber, holder: settings.cardHolder }
@@ -26,12 +43,45 @@ export async function getProducts(req, res) {
   });
 }
 
+const MIN_KM = 1;
+
+/**
+ * What delivery to this point costs: { km, fee }.
+ * Without a point or the restaurant's place km is null, and the cashier tells the customer the price.
+ */
+export function quoteDelivery(settings, point) {
+  const type = deliveryType(settings);
+  if (!point || settings.lat === null) return { km: null, fee: 0 };
+  // The same rounding as staff see, so that the customer can check the price.
+  const km = Number(distanceKm(settings, point).toFixed(1));
+  if (km > settings.deliveryMaxKm) throw new BadRequest('Bu joyga yetkazib bera olmaymiz: juda uzoq.');
+  const fee = type === 'km' ? Math.round((Math.max(km, MIN_KM) * settings.deliveryPerKm) / 100) * 100 : 0;
+  return { km, fee };
+}
+
+const isPoint = (lat, lon) =>
+  Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+
+/**
+ * Prices delivery to a shared point or to a typed address.
+ * Answers { found: false, streets, house } if the address isn't known: the order can still be placed.
+ */
+export async function getDelivery(req, res) {
+  const { lat, lon, text } = req.body ?? {};
+  const settings = await Settings.get();
+  const { place, ...choice } = isPoint(lat, lon)
+    ? { place: { lat, lon, exact: true } }
+    : findPlace(String(text ?? '').trim().slice(0, 300));
+  if (!place) return res.json({ found: false, ...choice });
+  res.json({ found: true, ...place, ...quoteDelivery(settings, place) });
+}
+
 export async function getOrders(req, res) {
   res.json(await Order.ofUser(req.telegramUser.id));
 }
 
 export function parseOrder(body) {
-  const { items, phone, address, lat, lon, payment = 'naqd' } = body ?? {};
+  const { items, phone, address, comment, lat, lon, payment = 'naqd' } = body ?? {};
   if (!Array.isArray(items) || !items.length || items.length > 50) {
     throw new BadRequest("Savatcha bo'sh.");
   }
@@ -51,14 +101,21 @@ export function parseOrder(body) {
     throw new BadRequest("Telefon raqamini to'liq yozing, masalan +998901234567.");
   }
   const text = typeof address === 'string' ? address.trim().slice(0, 300) : '';
-  const hasPoint = Number.isFinite(lat) && Number.isFinite(lon);
+  const hasPoint = isPoint(lat, lon);
   if (!text && !hasPoint) throw new BadRequest('Manzilni yozing.');
-  const point = hasPoint ? `https://maps.google.com/?q=${lat},${lon}` : '';
-  return { quantities, payment, phone: `+${digits}`, location: [text, point].filter(Boolean).join(' ') };
+  const place = hasPoint ? { lat, lon } : findPlace(text).place;
+  const point = place ? `https://maps.google.com/?q=${place.lat},${place.lon}` : '';
+  return {
+    quantities, payment, phone: `+${digits}`,
+    location: [text, point].filter(Boolean).join(' '),
+    comment: typeof comment === 'string' ? comment.trim().slice(0, 300) : '',
+  };
 }
 
+const fullName = (name, size) => [name, size].filter(Boolean).join(', ');
+
 export async function createOrder(req, res) {
-  const { quantities, payment, phone, location } = parseOrder(req.body);
+  const { quantities, payment, phone, location, comment } = parseOrder(req.body);
   // Prices always come from the database, never from the app.
   const [products, settings] = await Promise.all([
     Product.byIds([...quantities.keys()]), Settings.get(),
@@ -67,12 +124,15 @@ export async function createOrder(req, res) {
     throw new BadRequest("Ba'zi taomlar endi menyuda yo'q. Savatchani yangilang.");
   }
   const items = products.map((p) => ({
-    id: p.id, name: [p.name, p.size].filter(Boolean).join(', '), price: p.newPrice, qty: quantities.get(p.id),
+    id: p.id, name: fullName(p.name, p.size), price: p.newPrice, qty: quantities.get(p.id),
+    names: {
+      ru: fullName(p.nameRu || p.name, sizeIn('ru', p.size)), en: fullName(p.nameEn || p.name, sizeIn('en', p.size)),
+    },
   }));
   if (payment === 'karta' && !settings.cardNumber) {
     throw new BadRequest("Kartaga o'tkazma hozir ishlamayapti. Naqd to'lovni tanlang.");
   }
-  const fee = deliveryFee(settings);
+  const { fee } = quoteDelivery(settings, pointOf(location));
   const total = items.reduce((sum, i) => sum + i.price * i.qty, fee);
   // The customer must never pay a sum other than the one they saw.
   if (req.body.total !== total) {
@@ -80,14 +140,17 @@ export async function createOrder(req, res) {
   }
   const user = await User.save(req.telegramUser.id, { name: req.telegramUser.name, phone });
   const order = await Order.create({
-    userId: user.id, items, total, location, payment, deliveryFee: fee,
+    userId: user.id, items, total, location, comment, payment, deliveryFee: fee,
   });
   if (payment === 'naqd' || payment === 'karta') {
-    await confirmOrder(req.telegramUser.id, payment === 'karta' && { order, settings });
+    await Promise.all([
+      confirmOrder(user, payment === 'karta' && { order, settings }),
+      notifyStaff(order, user),
+    ]);
     return res.status(201).json({ id: order.id });
   }
   try {
-    res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order) });
+    res.status(201).json({ id: order.id, invoiceUrl: await invoiceLink(order, user.language) });
   } catch (error) {
     await Order.remove(order.id);
     throw error;

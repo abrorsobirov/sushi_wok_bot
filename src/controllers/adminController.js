@@ -1,20 +1,17 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-  BadRequest, createCashierSession, createSession, hashPassword, isAdminPassword, isPassword, setSession,
+  BadRequest, createCashierSession, createSession, isAdminPassword, isPassword, parseId, setSession,
 } from '../middlewares/auth.middleware.js';
+import { Cashier } from '../models/Cashier.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
-import { Settings } from '../models/Settings.js';
+import { feeMissing, Settings } from '../models/Settings.js';
 import { distanceKm, pointOf } from '../utils/distance.js';
+import { isRoughPlace } from '../utils/places.js';
+import { acceptOrder, moveOrder } from './deliveryController.js';
+import { setTransferred } from './receiptController.js';
 
 const MAX_PRICE = 100_000_000;
-const MIN_CASHIER_PASSWORD = 8;
-
-function parseId(value) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) throw new BadRequest("Noto'g'ri raqam.");
-  return id;
-}
 
 function parsePrice(value, label) {
   if (!Number.isInteger(value) || value < 0 || value > MAX_PRICE) {
@@ -35,6 +32,10 @@ export function parseProduct(body) {
     size: optional('size'),
     category: text('category', 'Kategoriya'),
     description: optional('description'),
+    nameRu: optional('nameRu'),
+    nameEn: optional('nameEn'),
+    descriptionRu: optional('descriptionRu'),
+    descriptionEn: optional('descriptionEn'),
     imageUrl: text('imageUrl', 'Rasm manzili'),
     newPrice: parsePrice(body.newPrice, 'Yangi narx'),
     oldPrice: body.oldPrice == null ? null : parsePrice(body.oldPrice, 'Eski narx'),
@@ -51,17 +52,13 @@ export async function login(req, res) {
     setSession(res, createSession());
     return res.json({ role: 'admin' });
   }
-  const { cashierHash } = await Settings.get();
-  if (isPassword(password, cashierHash)) {
-    setSession(res, createCashierSession(cashierHash));
+  const cashier = (await Cashier.all()).find((c) => isPassword(password, c.passwordHash));
+  if (cashier) {
+    setSession(res, createCashierSession(cashier));
     return res.json({ role: 'cashier' });
   }
   await sleep(1000); // Slows down password guessing.
   res.status(401).json({ error: "Parol noto'g'ri." });
-}
-
-export function whoAmI(req, res) {
-  res.json({ role: req.role });
 }
 
 export function logout(req, res) {
@@ -74,24 +71,42 @@ export async function listOrders(req, res) {
   res.json(orders.map((order) => {
     const point = pointOf(order.location);
     const km = point && settings.lat !== null ? distanceKm(settings, point) : null;
-    return { ...order, km };
+    // Older orders may be from when delivery was free.
+    return { ...order, km, isRough: isRoughPlace(order.location), feeMissing: order.status !== 'yetkazildi' && feeMissing(order, settings) };
   }));
 }
 
 export async function updateOrder(req, res) {
-  const { status, paid } = req.body ?? {};
+  const { status, from, paid, minutes, again } = req.body ?? {};
+  const id = parseId(req.params.id);
   if (typeof paid === 'boolean') {
-    return res.json(await Order.setTransferred(parseId(req.params.id), paid));
+    await setTransferred(id, paid);
+    return res.json({ ok: true });
   }
-  if (!['kutilmoqda', 'yetkazildi'].includes(status)) throw new BadRequest("Noto'g'ri holat.");
-  res.json(await Order.setStatus(parseId(req.params.id), status));
+  const done = minutes === undefined
+    ? await moveOrder(id, from, status)
+    : await acceptOrder(id, minutes, again === true);
+  if (!done) throw new BadRequest("Bu zakazning holatini boshqa xodim o'zgartirdi. Qaytadan qarang.");
+  res.json({ ok: true });
 }
 
 export function parseSettings(body) {
-  const { deliveryPaid, deliveryFee, lat, lon, cardNumber, cardHolder, cashierPassword } = body ?? {};
+  const { deliveryPaid, deliveryPerKm, deliveryMaxKm, lat, lon, cardNumber, cardHolder } = body ?? {};
   const settings = {};
+  for (const key of ['hours', 'address', 'phone']) {
+    if (typeof body?.[key] === 'string') settings[key] = body[key].trim().slice(0, 200);
+  }
   if (deliveryPaid !== undefined) settings.deliveryPaid = deliveryPaid === true;
-  if (deliveryFee !== undefined) settings.deliveryFee = parsePrice(deliveryFee, 'Yetkazish narxi');
+  if (deliveryPerKm !== undefined) {
+    settings.deliveryPerKm = parsePrice(deliveryPerKm, '1 km narxi');
+    if (!settings.deliveryPerKm) throw new BadRequest("1 km narxini yozing. Bepul qilish uchun tugmani o'chiring.");
+  }
+  if (deliveryMaxKm !== undefined) {
+    if (!Number.isInteger(deliveryMaxKm) || deliveryMaxKm < 1 || deliveryMaxKm > 500) {
+      throw new BadRequest("Eng uzoq masofa 1 dan 500 km gacha bo'lsin.");
+    }
+    settings.deliveryMaxKm = deliveryMaxKm;
+  }
   if (lat !== undefined || lon !== undefined) {
     const valid = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
     if (!valid) throw new BadRequest("Joylashuv noto'g'ri.");
@@ -104,30 +119,17 @@ export function parseSettings(body) {
     if (digits && !holder) throw new BadRequest('Karta egasining ismini yozing.');
     Object.assign(settings, { cardNumber: digits, cardHolder: digits && holder });
   }
-  if (cashierPassword !== undefined) {
-    const password = String(cashierPassword);
-    if (password && password.length < MIN_CASHIER_PASSWORD) {
-      throw new BadRequest(`Kassir paroli kamida ${MIN_CASHIER_PASSWORD} ta belgi bo'lsin.`);
-    }
-    if (isAdminPassword(password)) throw new BadRequest("Kassirga admin parolidan boshqa parol qo'ying.");
-    settings.cashierHash = password && hashPassword(password);
-  }
   return settings;
 }
 
-const forPanel = ({ cashierHash, ...settings }) => ({ ...settings, hasCashier: Boolean(cashierHash) });
+const forPanel = ({ cashierHash, adminChatId, ...settings }) => settings;
 
 export async function getSettings(req, res) {
   res.json(forPanel(await Settings.get()));
 }
 
 export async function updateSettings(req, res) {
-  const changes = parseSettings(req.body);
-  const next = { ...(await Settings.get()), ...changes };
-  if (next.deliveryPaid && !next.deliveryFee) {
-    throw new BadRequest('Avval yetkazish narxini yozing.');
-  }
-  res.json(forPanel(await Settings.save(changes)));
+  res.json(forPanel(await Settings.save(parseSettings(req.body))));
 }
 
 export async function listProducts(req, res) {

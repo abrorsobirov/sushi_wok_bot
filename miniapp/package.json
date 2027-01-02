@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@fontsource-variable/onest": "^6.0.2",
+    "@fontsource-variable/source-serif-4": "^6.0.3",
     "@fontsource/shojumaru": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

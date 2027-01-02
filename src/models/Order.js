@@ -18,17 +18,43 @@ export const Order = {
     });
     return count === 1;
   },
-  /** The cashier saw (or didn't see) the card transfer arrive. */
-  setTransferred: (id, paid) =>
-    prisma.order.update({
-      where: { id, payment: 'karta' },
+  /** The cashier saw (or didn't see) the card transfer arrive. Resolves to false if nothing changed. */
+  setTransferred: async (id, paid) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, payment: 'karta', paidAt: paid ? null : { not: null } },
       data: { paidAt: paid ? new Date() : null },
-    }),
+    });
+    return count === 1;
+  },
+  setReceipt: (id, receiptId) => prisma.order.update({ where: { id }, data: { receiptId } }),
   latest: () =>
     prisma.order.findMany({
       include: { user: { select: { name: true, phone: true } } },
       orderBy: { id: 'desc' },
       take: 200,
     }),
-  setStatus: (id, status) => prisma.order.update({ where: { id }, data: { status } }),
+  /** From waiting to accepted. Resolves to false if it was in another state. */
+  accept: async (id, minutes) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: 'kutilmoqda' },
+      data: { status: 'tasdiqlandi', minutes, acceptedAt: new Date() },
+    });
+    return count === 1;
+  },
+  /** A new delivery time, counted from now. Resolves to false if the order isn't on its way. */
+  setTime: async (id, minutes) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: { in: ['tasdiqlandi', 'kuryer', 'yolda'] } },
+      data: { minutes, acceptedAt: new Date() },
+    });
+    return count === 1;
+  },
+  /** Resolves to false if the order was no longer at `from`. */
+  move: async (id, from, to) => {
+    const { count } = await prisma.order.updateMany({
+      where: { id, status: from },
+      data: to === 'kutilmoqda' ? { status: to, minutes: null, acceptedAt: null } : { status: to },
+    });
+    return count === 1;
+  },
 };
